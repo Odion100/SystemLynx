@@ -1,5 +1,7 @@
 # loadService hangs the host's boot — silently, forever — over self-signed HTTPS
 
+::gap{id=G-31 arc=ARC-001-O-socket-leak subscribe=BUApp}
+
 When a service runs over https with a self-signed dev cert (the standard local setup:
 `NODE_TLS_REJECT_UNAUTHORIZED=0` + certs in `.env`), any service whose `loadService` targets a
 **live** https peer never finishes booting. It logs "mongodb connected", then nothing — no error,
