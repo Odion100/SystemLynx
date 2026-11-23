@@ -54,6 +54,24 @@ from ever binding its port. Contrast with the HTTP stage: `loadConnectionData` r
 rejects loudly, and `loadServices`' catch warns and resolves. The socket stage has no equivalent —
 a *down* peer fails loud and boot continues; an *up* https peer hangs the boot silently.
 
+## What defect 3 costs a mobile client — from BUApp, 2026-11-23
+
+Defect 3 is not only a boot-order problem on a Node host, and on a phone it is worse. BUApp's entire
+outage response lives inside one `.catch` (`src/hooks/useServiceConnections.js:70`) — `markDown`,
+`setStatus("failed")`, and the `setTimeout(() => connect(name, url), wait)` that **is** the backoff
+loop. A promise that never settles runs none of it: the service sits at `"connecting"` forever,
+`downServices` stays empty, no banner renders, and the comment promising *"keep trying, slower each
+time, forever"* is false in exactly this case — it never retries once.
+
+**And the trigger does not need a self-signed cert.** Any HTTP layer answering `connectionData`
+before its socket layer is ready produces it, which is the ordinary way a service comes up during a
+deploy. So fix 2 is worth landing independently of fix 1.
+
+**Also: still present at client 3.6.x.** Read in `Client.mjs:21` against
+`/Users/odionedwards/Systemly/SystemLynx` at `7d82e5a`. BUApp is upgrading `^2.0.0` → `3.4.1`
+(RFC-67) and does not receive a fix for this one, which is why it keeps its own 20-second deadline
+in `HttpClient.js` rather than retiring it.
+
 ## Fix
 
 1. **Mirror the env flag in SocketDispatcher** (verified working — currently patched in buAPI's
