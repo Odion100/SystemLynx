@@ -53,3 +53,45 @@ Nothing retries. The only recovery is restarting the consumer *after* the peer i
 exists as the hook point), or lazily re-attempt on `useService` access to a never-loaded entry.
 Related: `Client.loadService`'s silent-hang failure mode over self-signed https is the same
 class of problem — see `LOADSERVICE_HANGS_SILENTLY_OVER_SELF_SIGNED_HTTPS.md`.
+
+---
+
+## Update, 2026-09-20 (buAPI) — the patch is gone, and this now costs a misdiagnosis
+
+**Correction to the status above: the local `node_modules` patch is no longer present.** buAPI is
+running stock systemlynx 3.5.0 — `App.loadService` is `(name, url) =>` again, and
+`grep rejectUnauthorized node_modules/systemlynx/` returns nothing. It died on an install, exactly
+as this document predicted. So the defect is live on the development machine too, not only on
+servers, and any reasoning of the form "it works locally because of the patch" is now false.
+
+**Fresh field evidence.** On the deployed droplet, Networking depends on Media (RFC 037 — Forums
+validates a post scope cross-service). Media is the heaviest service to boot (mediasoup, FFmpeg,
+node-media-server), so it registers with the LoadBalancer several seconds after its peers. The
+consumer had already written the correct remedy, with a comment naming this exact scenario:
+
+```js
+.loadService("Media", `${LB_ORIGIN}/Media`, { limit: 10, wait: 2000 }) // survive simultaneous dev restarts
+```
+
+Discarded, so the real budget stayed at the 3-attempt default. The log reads:
+
+```
+[SystemLynx][Client]: Failed to load Service @https://…:4200/Media after 3 attempts — "Cannot GET /Media"
+…
+[SystemLynx][Service]: Listening on https://…:4000/bu/api/media
+```
+
+Media appears **after** the client that was waiting for it stopped waiting.
+
+**The cost worth recording is the misdiagnosis.** The deployment's owner read that log and
+concluded *"Media keeps crashing."* It never crashed — it was slower than a retry budget he had
+already raised and could not know was being ignored. A silently dropped argument does not just fail;
+it sends the person debugging it to the wrong service.
+
+buAPI has worked around it outside the framework by staggering process launch (Media first,
+Networking behind a `sleep`), which is the workaround this defect forces on every consumer.
+
+**Same shape as [CREATEAPP_SILENTLY_SWALLOWS_AN_UNDEFINED_SERVER](CREATEAPP_SILENTLY_SWALLOWS_AN_UNDEFINED_SERVER.md)**
+— the framework receiving something from the caller and discarding it without a word, with the
+resulting failure surfacing elsewhere under another component's name. If only one general fix lands,
+it is worth making it "never silently ignore an argument that was passed."
