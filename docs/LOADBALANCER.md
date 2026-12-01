@@ -142,6 +142,28 @@ const users = Client.createService(bundle["/users"]);
 
 ---
 
+## Point a client at the LoadBalancer only on a 3.x client
+
+**A LoadBalancer entry requires `systemlynx-client` 3.x or later. On a 2.x client it does not degrade
+— it hangs.**
+
+Loading a service directly gives each module no `connectionData` of its own. Loading it through a
+LoadBalancer does: `composeService` returns every module stamped with the member that serves it, so
+failover can re-point one module without re-loading the service.
+
+In the 2.x client, that stamp is also the switch that arms a per-module reconnect
+(`connectionData && reconnectModule`), and that function is broken three ways at once — it calls
+`loadConnectionData(url)` against a `(httpClient, url, options)` signature, its `catch` interpolates a
+`url` that is block-scoped to the `try`, and being `async` the resulting throw becomes an unhandled
+rejection with the request's callback never called. The call never settles and never rejects.
+
+So the same config change is harmless on a direct URL and fatal through a LoadBalancer, which makes it
+present as *"the new config broke the app"* rather than as a client-version problem. The function does
+not exist in 3.x; the service-level reconnect is the only path.
+
+**Order matters: upgrade the client first, then move the entry.** (Found by BUApp reading the 3.4.1
+source before making exactly this move.)
+
 ## Intelligent routing & health
 
 Clone tentacles push their in-flight **load** (and a **heartbeat**) to the LoadBalancer. The
