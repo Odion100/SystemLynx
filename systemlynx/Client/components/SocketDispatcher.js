@@ -39,6 +39,15 @@ module.exports = function SocketDispatcher(
       dispatcher.emit("connect");
     });
 
+    // G-31 — WITHOUT THIS, NOTHING CAN LISTEN FOR A SOCKET THAT WILL NOT CONNECT. `onAny` sees
+    // custom events only, never socket.io's own lifecycle, so `connect_error` reached no listener
+    // and every `await`-on-"connect" in this codebase had nothing to lose the race to. It is
+    // already in RESERVED, so a `.on("connect_error")` is never mistaken for a room subscription.
+    // Fires once per failed attempt while socket.io retries; a one-shot listener unsubscribes.
+    socket.on("connect_error", (err) => {
+      dispatcher.emit("connect_error", err);
+    });
+
     return socket;
   };
 

@@ -15,10 +15,15 @@ export default function createClient(httpClient = HttpClient(), systemContext) {
   Hooker.apply(Client);
   Client.use = (plugin) => (plugin(Client), Client);
 
-  Client.loadService = async (url, options = {}) => {
-    if (Client.cachedServices[url] && !options.forceReload)
-      return Client.cachedServices[url];
+  // G-31 — SINGLE-FLIGHT THE LOAD. Two callers for one URL must get one outcome: before this, the
+  // cache was written BEFORE the connect wait, so a socket that never connected left caller one
+  // hanging and handed caller two a resolved handle to a dead socket — instantly, and forever,
+  // because the entry stayed. A hang shows a spinner; a resolved dead handle shows success, which
+  // is why it was the expensive half. Same shape as RFC 010 §3 one layer up: join the load already
+  // running rather than starting a rival.
+  const inFlight = {};
 
+  const loadOnce = async (url, options) => {
     const connData = await loadConnectionData(httpClient, url, options);
 
     // FORCE-RELOAD MUST EVICT, NOT OVERWRITE. `createService` returns the cached instance when one
@@ -34,11 +39,42 @@ export default function createClient(httpClient = HttpClient(), systemContext) {
     }
 
     const Service = Client.createService(connData);
-
     Client.cachedServices[url] = Service;
-    await new Promise((resolve) => Service.on("connect", resolve));
+
+    // A SOCKET THAT CANNOT CONNECT MUST SETTLE. This await had no timeout and no reject path, so a
+    // peer that answered discovery and failed at the socket layer hung it forever. On a phone that
+    // is worse than a Node host: BUApp's whole outage response lives in one `.catch`, so a promise
+    // that never settles renders no banner, marks nothing down, and never schedules its own retry.
+    // No timeout option: a consumer that wants a deadline owns one.
+    try {
+      await new Promise((resolve, reject) => {
+        const offOk = Service.on("connect", () => (offOk(), offBad(), resolve()));
+        const offBad = Service.on("connect_error", (err) => (offOk(), offBad(), reject(err)));
+      });
+    } catch (err) {
+      // Evict before rethrowing, or the dead handle survives and later callers resolve against it.
+      // unloadService also closes the sockets socket.io is still retrying.
+      Client.unloadService(url);
+      if (connData.serviceUrl && connData.serviceUrl !== url)
+        Client.unloadService(connData.serviceUrl);
+      throw err;
+    }
 
     return Service;
+  };
+
+  Client.loadService = async (url, options = {}) => {
+    if (Client.cachedServices[url] && !options.forceReload)
+      return Client.cachedServices[url];
+    if (inFlight[url] && !options.forceReload) return inFlight[url];
+
+    const load = loadOnce(url, options);
+    inFlight[url] = load;
+    try {
+      return await load;
+    } finally {
+      delete inFlight[url];
+    }
   };
 
   // RFC 012 — consume an MCP server, ours or anyone's. No separate MCP client object: the client
@@ -169,9 +205,16 @@ export default function createClient(httpClient = HttpClient(), systemContext) {
     // loaded service. Non-enumerable, so the public shape is unchanged.
     Hooker.apply(Service);
 
-    // RFC 010 — one reconnect at a time. An outage fires `disconnect` on the service and on every
-    // module, so without this a single blip starts a reconnect per event; each opens sockets and
-    // the losers get overwritten before anything can close them.
+    // RFC 010 — one reconnect at a time. Each socket emits `disconnect` on its own dispatcher, but
+    // only the SERVICE's is wired to resetConnection (`Service.on("disconnect", …)` below); a
+    // module's disconnect starts no reconnect. The rival generators are elsewhere: a failing call
+    // retries up to three times through ServiceRequestHandler, and consumers call resetConnection
+    // directly (BUApp does, on every return to foreground). Each reconnect re-applies
+    // SocketDispatcher to the service and every module, so R reconnects open R × (1 + M) sockets.
+    //
+    // An earlier version of this comment said a blip "starts a reconnect per event", which implied
+    // (1 + M)² per outage. That was wrong and it was load-bearing — it got read as a leak model and
+    // handed to a consumer as a number. Corrected after BUApp checked it against their own wiring.
     let reconnecting = null;
 
     const rebuild = async () => {

@@ -36,7 +36,15 @@ module.exports = function clone(options = {}) {
   // `installed` settles once the handle is in place (sync); `joined` settles once the service
   // has actually connected to the LoadBalancer and registered.
   let resolveJoined;
-  const joined = new Promise((resolve) => (resolveJoined = resolve));
+  let rejectJoined;
+  const joined = new Promise((resolve, reject) => {
+    resolveJoined = resolve;
+    rejectJoined = reject;
+  });
+  // `joined` is PUBLIC (plugin.joined) and most callers never await it, so a rejection with no
+  // handler would be an unhandled rejection in every service that joins a cluster. Attaching a
+  // no-op handler here marks it handled forever; a caller that DOES await still sees the error.
+  joined.catch(() => {});
   let lbConnection = null; // the loaded LoadBalancer client, kept for a graceful stop()
   let reportTimer = null;
 
@@ -94,7 +102,15 @@ module.exports = function clone(options = {}) {
           const lbConnData = await HttpClient.request({ url });
           const lb = createClient().createService(lbConnData);
           lbConnection = lb;
-          await new Promise((resolve) => lb.on("connect", resolve));
+          // G-31, third site — same expression as both clients' loadService, same silence. A
+          // balancer that answers discovery and fails at the socket layer used to leave this
+          // promise unsettled, so the clone never joined, never errored, and never retried: every
+          // `GET /<serviceId>` 404'd while the service ran and took traffic. Settling lets the
+          // catch below do what it was written for.
+          await new Promise((resolve, reject) => {
+            const offOk = lb.on("connect", () => (offOk(), offBad(), resolve()));
+            const offBad = lb.on("connect_error", (err) => (offOk(), offBad(), reject(err)));
+          });
           resolveTentacle(lb.Tentacle);
           // route cluster broadcasts to this clone's local handlers (this.clone.on(key, cb))
           lb.Tentacle.on("broadcast", ({ key, data } = {}) => broadcasts.emit(key, data));
@@ -106,6 +122,9 @@ module.exports = function clone(options = {}) {
           App.emit("clone_ready", handle);
         } catch (err) {
           console.error(`[LoadBalancer.clone]: failed to join LoadBalancer @${url}\n`, err);
+          // Settling the inner await was only half of it: `joined` is what a caller awaits, and
+          // leaving it pending moved the hang one layer out instead of removing it. Reject it.
+          rejectJoined(err);
           return;
         }
 
