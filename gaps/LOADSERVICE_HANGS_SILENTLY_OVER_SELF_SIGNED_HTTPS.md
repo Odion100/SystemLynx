@@ -208,3 +208,12 @@ socket.io is still retrying is not left unheld (which would be RFC 010's leak do
 **Not doing:** no configurable timeout. A consumer that wants a deadline owns one already, and
 `connect_error` is in RFC 001's `RESERVED` set so subscribing to it cannot be read as a room
 subscription. Fix 3's `socketOptions` threading stays deferred.
+
+## Built
+
+Fix 1 (the TLS flag) is still owed. Fixes 2 and 3 — settling all three sites, forwarding
+`connect_error` so there is something to lose the race to, single-flight on the load, and
+`plugin.joined` rejecting — landed here. 200/200 jest, 8/8 browser client; the three new tests
+fail against the pre-fix code at their own deadline rather than at jest's.
+
+::commit{sha=9a7159f9}
