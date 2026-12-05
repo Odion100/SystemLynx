@@ -771,3 +771,24 @@ describe("SystemContext", () => {
     );
   });
 });
+
+describe("App.contributeConnectionData", () => {
+  // The forward Service already had and App did not: a capability mounted on an App
+  // (createMCPServer, for one) publishes what it added THROUGH this, and it only publishes
+  // `if (typeof service.contributeConnectionData === "function")` — so without the forward
+  // the capability worked and connectionData never said so. Non-enumerable on purpose:
+  // plumbing between capabilities, not user API, which the exhaustive key test above pins.
+  it("forwards to the Service so a mounted capability can publish into connectionData", async () => {
+    const App = createApp();
+    expect(App.contributeConnectionData).to.be.a("function");
+    expect(Object.keys(App)).to.not.include("contributeConnectionData");
+
+    await App.startService({ route: "contrib-test", port: 8761 });
+    App.contributeConnectionData(() => ({ mcp: [{ kind: "served", path: "mcp/x" }] }));
+
+    const HttpClient2 = require("../../HttpClient/HttpClient")();
+    const data = await HttpClient2.request({ url: "http://localhost:8761/contrib-test" });
+    expect(data.mcp).to.deep.equal([{ kind: "served", path: "mcp/x" }]);
+    App.close();
+  });
+});

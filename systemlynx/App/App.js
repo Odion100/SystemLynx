@@ -38,6 +38,18 @@ module.exports = function createApp(server, WebSocket, customClient) {
   App.server = system.Service.server;
   App.WebSocket = system.Service.WebSocket;
   App.close = (...args) => system.Service.close(...args);
+  // Forward the connectionData contributor the same way Service forwards ServerManager's —
+  // a mounted capability publishes through it (MCPServer: `{ mcp: routes }`), and it only
+  // publishes `if (typeof service.contributeConnectionData === "function")`. Without this
+  // forward, an MCP server mounted on an App declared its schemas and NOBODY was told: the
+  // routes worked, connectionData never said so, and every discovery layer read "0 schemas"
+  // (measured 2026-12-05 on two services). NON-ENUMERABLE for the same reason Service's is —
+  // plumbing between capabilities, not user API.
+  Object.defineProperty(App, "contributeConnectionData", {
+    value: (...args) => system.Service.contributeConnectionData(...args),
+    enumerable: false,
+    configurable: true,
+  });
 
   App.startService = (options) => {
     system.routing = options;

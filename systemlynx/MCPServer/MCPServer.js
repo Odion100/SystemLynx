@@ -488,10 +488,14 @@ module.exports = function createMCPServer(serviceOrTarget) {
   }
 
   // Plugin form: the same mount expressed the way the framework expresses attachment —
-  // App.use(mcp.plugin) / service.use(mcp.plugin).
+  // App.use(mcp.plugin) / service.use(mcp.plugin). The SAME discovery applies: a plugin
+  // mount that serves routes and never publishes them leaves every consumer reading
+  // "no schemas" while the tools answer fine (measured 2026-12-05, both forms on an App).
   MCPServer.plugin = (App) => {
     if (App && App.server && typeof App.server.use === "function")
       App.server.use(middleware);
+    if (App && typeof App.contributeConnectionData === "function")
+      App.contributeConnectionData(() => ({ mcp: MCPServer.routes() }));
   };
 
   // Standalone form: owns its listener. Fronts a remote SystemLynx service when constructed
