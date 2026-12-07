@@ -26,7 +26,10 @@ describe("ServerManager", () => {
   it("should be able use ServerManager.startService to start a server that will accept requests for Module Connection Data on the given route", async () => {
     const ServerManager = createServerManager();
     const route = "/testService";
-    const port = 4400;
+    // 5456, not 4400. 4400 is low enough to be claimed by unrelated long-running services on a
+    // shared machine — autobot's FrontDoor holds it, and this suite then fails EADDRINUSE on a
+    // library that is working fine. The repo's own rule: a suite takes an unused port.
+    const port = 5456;
     const url = `http://localhost:${port}${route}`;
 
     await ServerManager.startService({ route, port });

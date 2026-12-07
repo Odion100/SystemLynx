@@ -1,0 +1,7 @@
+{
+  "no-unused-vars": 29,
+  "no-empty": 3,
+  "no-async-promise-executor": 2,
+  "no-undef": 2,
+  "no-dupe-keys": 1
+}
