@@ -1,6 +1,6 @@
 # G-32 — the browser entry point is not browser-resolvable, so a second client package has to exist
 
-::gap{id=G-32 arc=ARC-001-O-socket-leak subscribe=BUApp state=accepted by=systemlynx}
+<gap id="G-32" arc="ARC-001-O-socket-leak" subscribe="BUApp" state="accepted" by="systemlynx"/>
 
 **Dropped by BUApp, 2026-11-29**, planning the website (RFC-64) and web scorekeeping (RFC-65). A
 browser has to be a client of these services, and the question was which package it installs.
@@ -43,21 +43,21 @@ Not worked around: polyfilling Node built-ins into a browser bundle to reach a c
 never takes is worse than installing the second package, which is what we would otherwise keep
 doing.
 
-::::claim[A browser installs one package and it builds]{id=c-one-package-serves-a-browser kind=contractual}
+<claim label="A browser installs one package and it builds" id="c-one-package-serves-a-browser" kind="contractual">
 A web project installs `systemlynx`, imports the client, and builds — without polyfilling a Node
 built-in.
-::::
+</claim>
 
-::::claim[There is not a second client package to be version-skewed against this one]{id=c-no-second-client-package-to-skew-against kind=behavioural}
+<claim label="There is not a second client package to be version-skewed against this one" id="c-no-second-client-package-to-skew-against" kind="behavioural">
 A web project reaching for a SystemLynx client finds one package to install, so there is no second
 published client that can drift out of step with this one or leave somebody holding the older of two
 answers to the same question.
-::::
+</claim>
 
-::::claim[A browser is not asked to install the server]{id=c-a-browser-does-not-install-the-server kind=behavioural}
+<claim label="A browser is not asked to install the server" id="c-a-browser-does-not-install-the-server" kind="behavioural">
 A web project that only consumes services does not end up with the HTTP server, the upload
 middleware or the socket server in its dependency tree.
-::::
+</claim>
 
 
 ---
