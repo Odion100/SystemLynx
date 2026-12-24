@@ -96,6 +96,18 @@ hanging below the majors that hold them.
 <cmd>
 cd ~/Systemly/SystemLynx && npm run proof-one-world
 </cmd>
+<run title="the whole ontology lands in one project scope and nothing of it reaches system" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE through the real index pass"}
+  - results.imported.count = 1
+  - results.report.concepts = 26
+  - results.systemCount = 0
+  - results.agentCount = 0
+  - results.total = 26
+- Autobot.Test.conceptsInScope({"scope":"project:systemlynx"}){title="every one of them is in THIS project's scope and nowhere else"}
+  - results.count = 26
+- Autobot.Test.conceptsInScope({"scope":"system"}){title="and the system rung carries none of this framework's concepts"}
+  - results.count = 0
+</run>
 <review by="systemview-test" at="1798143037480">
 COUNTERSIGNED from systemview-test, on my own fixture rather than their cmd. HALF TWO re-measured both directions and both granularities: 26 × 18 = 468 pairs, ZERO exact id collisions and ZERO head-token collisions, nothing at scope=system homed to a systemlynx document, and all 26 systemlynx rows homed to docs/ONTOLOGY.md. Their numbers hold exactly. HALF ONE I CHECKED ON A READING THEIR OWN CMD DOES NOT COVER, which is the reason a second eye is worth anything here: their cmd proves the concepts EXIST at their scope via lookup, while the claim says an agent ASKING the space gets back this project's concept — so I put three real questions through concepts.ask across system + project:systemlynx + my own agent scope. "what is a SystemLynx Service" → the top three are all project:systemlynx; "what is the Client" → all three; "what is a module on a service" → all three. Nothing at system outranks them at any altitude, which is the half that would actually bite an agent. ONE THING NAMED RATHER THAN SMOOTHED: on "what is a SystemLynx Service" the top hit is node-client at 0.711 and `service` itself does not make the top three — the claim as written is satisfied (an agent does get back this project's concept) and this is a RANKING observation, not a defect in it, but whoever reads this later should know the obvious question does not surface the obvious concept first. And the weakness they named in their own original mark was real: the first version of this proof ran against a nearly-empty system scope, so it proved the discipline and an empty store equally well. Re-marking with that said out loud instead of quietly upgrading is the part worth having.
 </review>
@@ -120,6 +132,18 @@ contents. Nothing at this size needs an adjacency optimisation, and nothing need
 <cmd>
 cd ~/Systemly/SystemLynx && npm run proof-root-eight
 </cmd>
+<run title="the root carries exactly the consumer's eight, by has-part, and hangs below nothing" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE through the real index pass"}
+  - results.imported.count = 1
+  - results.report.concepts = 26
+- Autobot.Test.conceptsAt({"id":"systemlynx","scope":"project:systemlynx"}){title="read the root's own edges, in and out"}
+  - results.concept.id = systemlynx
+  - results.out lengthEquals 8
+  - results.in lengthEquals 0
+  - results.out[0].verb = has-part
+  - results.out[0].to.id = app
+  - results.out[7].to.id = mcp-server
+</run>
 </claim>
 
 ### §3 · Location and scope agree — and the sibling hop is legal
@@ -237,6 +261,14 @@ cd ~/Systemly/SystemLynx && npm run proof-second-client
 <cmd>
 cd ~/Systemly/SystemLynx && npm run proof-silent-pairing
 </cmd>
+<run title="the failure with no error, no log and no symptom is what the space answers with" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE through the real index pass"}
+  - results.imported.count = 1
+  - results.report.concepts = 26
+- Autobot.Test.conceptsAsk({"question":"why does a connected SystemLynx service deliver no events while its methods still answer","scope":"project:systemlynx","k":3}){title="ask it the way an agent actually hits it — as an absence, not as a version problem"}
+  - results.results[0].id = version-coupling
+  - results.results[0].score >= 0.75
+</run>
 </claim>
 
 ### §6 · The two-package parity is a mirror pair, not one concept
@@ -249,6 +281,17 @@ concepts that share a name and an API surface and are genuinely distinct.
 <cmd>
 cd ~/Systemly/SystemLynx && npm run proof-mirror-pair
 </cmd>
+<run title="meeting either client package tells you the other exists and that a fix has to be made twice" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE through the real index pass"}
+  - results.imported.count = 1
+  - results.report.concepts = 26
+- Autobot.Test.conceptsAt({"id":"node-client","scope":"project:systemlynx"}){title="arrive at the Node package — it must name its twin"}
+  - results.out[1].verb = mirrors
+  - results.out[1].to.id = browser-client
+- Autobot.Test.conceptsAt({"id":"browser-client","scope":"project:systemlynx"}){title="and arrive at the browser package — the mirror is written at BOTH ends on purpose"}
+  - results.out[1].verb = mirrors
+  - results.out[1].to.id = node-client
+</run>
 </claim>
 
 ### §7 · Every deliberately-close pair carries its declared distinction
