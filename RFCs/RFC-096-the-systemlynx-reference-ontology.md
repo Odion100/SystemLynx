@@ -206,7 +206,7 @@ the distinction is the thing worth teaching.
 > major versions. Pairing a v2 Service with a v1 Client — or the reverse — connects successfully and
 > **silently delivers no events**.
 
-<claim id="c-the-silent-pairing-is-told" owner="systemlynx" kind="contractual" state="unmet" by="systemlynx" at="1798123096210" note="Still unmet, and this note REPLACES one that got two of its own measurements wrong. Correction 1: it said 'two applies-to edges reach it, from client and from service, because both halves of the pair report nothing.' There is ONE, authored on concept:client. concept:service carries no edge to version-coupling at all, so the symmetry the sentence drew its reasoning from does not exist in the document — I asserted a shape instead of counting it, inside a note whose whole job is to say what was measured. The single edge is not itself wrong: a Client is the half that loads, so it is the half the coupling is enforced from, and the service-side edge would have to earn itself rather than existing for balance. Correction 2: it asserted 'the packages ship 3.6.3 and 3.4.1' — never true. npm shipped 3.6.2 and 3.4.1 when that was written; the tree is now 3.7.0 with systemlynx-client deliberately frozen at 3.4.1 as its terminal version, because BUApp has pre-committed to migrating off it and bumping a package on its way to deprecation would reopen the second version line G-32's remaining claim exists to close. WHAT HAPPENS INSTEAD, unchanged and still the reason this is unmet: conceptsAsk cannot be reached for this scope at all. The store holds nothing, so an agent asking why a connected Service delivers no events is told nothing by this ontology — blocked on autobot RFC-093 slice 2, not on anything in this repo. The CONTENT is authored and correct: concept:version-coupling carries the README's own words — a wire-protocol change at v2.0.0, matching majors required, a mismatched pair connecting successfully and silently delivering no events — plus the sentence the README does not say, which is the one an agent needs: the failure has no error and no log, the HTTP half works, methods answer, and only the announcements are missing, so it reads as 'nothing has happened yet' rather than as a version problem. Its docs= resolves perfectly to a chapter that tabulates 2.x | 2.x, which is this RFC's own measured example of resolution being necessary and not sufficient; slice 3 owns that fix." told="systemlynx">Upon an agent asking the concept space why a connected SystemLynx Service delivers no events, it is told that a v1 Client on a v2 Service connects and then goes silent</claim>
+<claim id="c-the-silent-pairing-is-told" owner="systemlynx" kind="contractual" state="unmet" by="systemlynx" at="1798125310611" note="Still unmet, and slice 3 has now closed the two things this note previously listed as outstanding. CLOSED: the docs= address used to resolve to a chapter tabulating 2.x | 2.x while the tree shipped 3.x — this plan's own worked example of resolution being necessary and not sufficient. Fixed at a201ae9, and the story changed rather than the number: both READMEs now read 3.x | 3.x in Title Case, the Node one says that from 3.7.0 a browser installs systemlynx itself, and the client README opens with the notice that it is frozen at 3.4.1 and being retired. ALSO CLOSED: the concept's body carried the corrected casing (a Service and its Clients) while the chapter it pointed at still read 'a service and its clients'. The chapter is corrected, so the concept and its source no longer disagree. WHAT REMAINS, and it is the whole of why this is unmet: the concept space cannot be reached for this scope, because the concept store on this machine holds ZERO concepts. Registration rides the index pass in autobot's electron/agents/docs.cjs and the running shell predates that wiring, so re-indexing wrote chunks and registered nothing. That needs a shell restart and it is Odion's — not a build, and not RFC-093 slice 2, which is what two earlier versions of this note wrongly named. MEASURED PROOF THAT THE CONTENT HALF IS DONE even with the store dead: the chunk index answers this exact question — why a connected Service delivers no events while its methods answer — at 0.77 with concept:version-coupling as the top hit. Coarse (the slab holds two concepts, and span alignment will never fix that because no concept's docs= points into ONTOLOGY.md) but the right words reach an asker today. So this repo's half is finished: the concept carries the README's own words plus the sentence the README does not say — the failure has no error and no log, the HTTP half works, methods answer, only the announcements are missing, so it reads as 'nothing has happened yet' rather than as a version problem." told="systemlynx">Upon an agent asking the concept space why a connected SystemLynx Service delivers no events, it is told that a v1 Client on a v2 Service connects and then goes silent</claim>
 
 ### §6 · The two-package parity is a mirror pair, not one concept
 
@@ -534,3 +534,48 @@ every concept reaches the store only by a hand-written declare. The contract is 
 wait on a sibling repo's slice, and a bare `unchecked` here should not be read as this repo not
 having done its half.
 </approval>
+
+---
+
+## STATUS — built 2026-12-24
+
+**All three slices landed.** `docs/ONTOLOGY.md` carries one
+`ontology` block at `scope="project:systemlynx"` holding **26 concepts and 57 relations**: the root,
+the eight `index.js` exports, the cross-cutting ten, and the internals one `has-part` hop down.
+Checker clean at **26 `docs=` and 7 `from=` resolving**, and the ENGINE agrees rather than only my
+instrument — `parse()` returns 1 ontology / 26 concepts / 57 relations and `lostBlocks()` returns 0.
+
+| slice | what landed |
+|---|---|
+| 1 · the consumer's world | the root, the 8 majors, the cross-cutting ten |
+| 2 · the internals | the Router chain, the two servers, `SocketEmitter`, `parseMethods`, the `Tentacle` |
+| 3 · the doc debt | `ServerManager`, `Dispatcher`, the Router chain and the reserved argument names **documented at all** — absences fell from 9 to 1 — and both compatibility tables corrected |
+
+**Three claims are met with proofs in their folds; five are unmet and the reason is one thing.** The
+concept store on this machine holds **zero concepts**: registration rides the index pass and the
+running shell predates that wiring, so indexing writes chunks and registers nothing. It needs a
+shell restart. Every unmet claim here is behind that and none is behind work in this repo.
+
+**What this plan got wrong and corrected in the open**, because the corrections are worth more than
+the build: `scope=system` read as audience breadth rather than subject · a checker that reported
+clean over a document the engine could not read · a reachability rule that was in-degree rather than
+distance from the root · a `proxied-by` pointing backwards, replaced with an `is-a` that was worse ·
+three claim statements their own notes already contradicted · two prose tags that opened a fold and
+swallowed three proofs · a partition blamed on chunk size when no concept's `docs=` points into this
+document at all · and `Serves:` trailers naming the objective where the plan commissioned the work.
+
+**Still open and not in this repo's hands:** the claims-completeness press, the shell restart, and
+`c-the-silent-pairing-is-told` / the four retrieval claims that wait on the store.
+
+<commit sha="0adce65"/>
+<commit sha="7bfc35b"/>
+<commit sha="67e16d6"/>
+<commit sha="37a9ddd"/>
+<commit sha="c4fe396"/>
+<commit sha="93a53ad"/>
+<commit sha="b9a10b8"/>
+<commit sha="e2088d0"/>
+<commit sha="057a119"/>
+<commit sha="04a062d"/>
+<commit sha="10b6ded"/>
+<commit sha="a201ae9"/>
