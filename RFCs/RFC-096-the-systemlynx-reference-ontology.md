@@ -178,11 +178,3 @@ Pressing this approves the set of claims as the contract — as agreed now, edit
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
 </approval>
-
-<approval ask="Is RFC-096 in shape to be read — the document, not the design?">
-The work manager's press, and it is on the DOCUMENT: the leaf and its attributes, the glance, the
-Terms block, and the ABSENCES — no provenance stamps, no narration, no change log.
-
-Nothing here is a judgement about the design or about the claims; those are the two blocks above.
-Pressable from the moment this file exists, so it never sits in series behind either of them.
-</approval>
