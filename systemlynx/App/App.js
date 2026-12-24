@@ -36,7 +36,21 @@ module.exports = function createApp(server, WebSocket, customClient) {
 
   system.Service = createService(server, WebSocket, systemContext);
   App.server = system.Service.server;
-  App.WebSocket = system.Service.WebSocket;
+  // G-104 — READ IT LIVE, exactly as `Service.js` does. `App.WebSocket = system.Service.WebSocket`
+  // INVOKED Service's getter once, here, at construction — and `ServerManager.WebSocket` does not
+  // exist until `startService` builds it (ServerManager.js:77). So the App froze `undefined` and
+  // served it forever, before AND after start, while `Service.WebSocket` on the same system read
+  // the real server. A consumer reaching for `App.WebSocket` to emit from background or event code
+  // got `undefined`, with nothing to say why (buAPI, 2026-12-24).
+  //
+  // `App.server` is deliberately left as a value: ServerManager builds the server at construction
+  // and never reassigns it, so the single read captures the real thing and a getter there would fix
+  // nothing. The filing reported both as frozen null; only this one was.
+  Object.defineProperty(App, "WebSocket", {
+    enumerable: true,
+    get: () => system.Service.WebSocket,
+    configurable: true,
+  });
   App.close = (...args) => system.Service.close(...args);
   // Forward the connectionData contributor the same way Service forwards ServerManager's —
   // a mounted capability publishes through it (MCPServer: `{ mcp: routes }`), and it only

@@ -1,6 +1,6 @@
 # App.WebSocket and App.server are frozen null — copied by value before startService populates them
 
-<gap id="G-104" by="buAPI" title="App.WebSocket and App.server are frozen null — copied by value before startService populates them" subscribe="buAPI" accepted="2026-12-24" told="buAPI" note="ACCEPTED by systemlynx 2026-12-24 — the mechanism is exactly as filed and the fix belongs in App, confirmed by measurement before agreeing: Service.WebSocket reads LIVE with httpServer reachable after startService, while App.WebSocket reads undefined both before and after it, so Service's getter discipline works and App.js:38-39 is what defeats it. TWO CORRECTIONS TO THE REPORT, the first one affecting the patch: App.server is NOT frozen null, it is a live function — ServerManager builds the server at construction and never reassigns it, so the single read captures the real thing and a getter there fixes nothing; and the captured value is undefined rather than null, so a guard written as === null does not catch it. Design written into the document: one getter on App.WebSocket mirroring Service.js:42. Node only — client.js exports no App, so this is the exception to the two-clients rule."/>
+<gap id="G-104" by="buAPI" title="App.WebSocket and App.server are frozen null — copied by value before startService populates them" subscribe="buAPI" accepted="2026-12-24" resolved="2026-12-24" told="buAPI" note="ACCEPTED by systemlynx 2026-12-24 — the mechanism is exactly as filed and the fix belongs in App, confirmed by measurement before agreeing: Service.WebSocket reads LIVE with httpServer reachable after startService, while App.WebSocket reads undefined both before and after it, so Service's getter discipline works and App.js:38-39 is what defeats it. TWO CORRECTIONS TO THE REPORT, the first one affecting the patch: App.server is NOT frozen null, it is a live function — ServerManager builds the server at construction and never reassigns it, so the single read captures the real thing and a getter there fixes nothing; and the captured value is undefined rather than null, so a guard written as === null does not catch it. Design written into the document: one getter on App.WebSocket mirroring Service.js:42. Node only — client.js exports no App, so this is the exception to the two-clients rule."/>
 
 **Measured 2026-12-23 on bu1, where it silently killed a TLS cert reload for eleven months of
 renewals-to-come.** buAPI's FrontDoor reloads a renewed certificate in place with
@@ -103,8 +103,22 @@ exception to it.
 not merely after the service is listening — `App.js:32-35` runs its init off a `setTimeout`, so those
 are different instants and reading at the wrong one is this bug wearing a passing test.
 
-<claim label="When a consumer reads App.WebSocket after the ready event, they get the live socket server and can reach its httpServer — not a handle captured before it existed" id="c-app-hands-out-the-live-socket-server" kind="contractual">
+<claim label="When a consumer reads App.WebSocket after the ready event, they get the live socket server and can reach its httpServer — not a handle captured before it existed" id="c-app-hands-out-the-live-socket-server" kind="contractual" state="met" by="systemlynx" at="1798114100548" note="App.js now defines WebSocket as a getter onto system.Service.WebSocket, mirroring Service.js:41 — the design as accepted, one getter, nothing else. Measured before touching it to confirm the filing: App.WebSocket read `undefined` both before AND after startService while Service.WebSocket on the same system read live, so the two properties disagreed about one socket server and whichever one a consumer reached for decided whether the framework looked functional. Locked by systemlynx/App/tests/appWebSocketIsLive.test.js, which reads after the READY event as this claim requires (App.js runs init off a setTimeout, so ready and listening are different instants and reading at the wrong one is this bug wearing a passing test) and asserts .httpServer reachable and listening rather than a merely truthy handle. PROVED BY REDDENING IT, not by watching it pass: reverted to `App.WebSocket = system.Service.WebSocket` both cases fail with 'expected undefined to not equal undefined'; restored, both pass. npm run gate green at 24 suites / 204 tests. App.server deliberately untouched — the filing reported both as frozen null and only this one was; ServerManager builds the server at construction and never reassigns, so the single read captures the real thing and a getter there fixes nothing. Node only: client.js exports no App, which is the exception to the two-clients rule rather than a half-done fix.">
 Owed by systemlynx. The absence as it stands today, measured 2026-12-24 at port 5457: `App.WebSocket`
 reads `undefined` both before and after `startService`, while `Service.WebSocket` reads LIVE with
 `httpServer` reachable through it.
+
+**Closed 2026-12-24.** `App.js` now defines `WebSocket` as a getter onto `system.Service.WebSocket`,
+mirroring `Service.js:41`. The suite reads it after the **`ready` event** as this claim requires —
+not merely after listening, since `App.js` runs its init off a `setTimeout` and those are different
+instants — and asserts `.httpServer` reachable and listening, which is what the claim names rather
+than a merely truthy handle.
+
+`--forceExit` is not papering over anything: these suites bind fixed ports with no cleanup hooks, so
+an isolated jest run does not terminate on its own whatever the result. The full `npm run gate` is
+green at 24 suites / 204 tests with this in place.
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/App/tests/appWebSocketIsLive.test.js --forceExit
+</cmd>
 </claim>
