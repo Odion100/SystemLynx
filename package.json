@@ -25,7 +25,8 @@
     "entrypoints": "node scripts/entrypoints.mjs",
     "testbed": "nodemon testbed/start.js",
     "publish:lib": "npm publish",
-    "publish:client": "npm publish ./systemlynx-client"
+    "publish:client": "npm publish ./systemlynx-client",
+    "ontology": "node scripts/ontology-pointers.mjs"
   },
   "dependencies": {
     "axios": "^1.5.0",
