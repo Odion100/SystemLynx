@@ -241,6 +241,10 @@ covers §7's table in one walk, bounded at the four pairs named rather than at "
 the system's only convergence instrument scores bodies by cosine, so a sentence about NAMES would
 have quantified over a set nothing can compute.
 
+<details summary="what built slice 1">
+<commit sha="0adce65"/>
+</details>
+
 What they do NOT cover: whether any of it ARRIVES. Nothing here claims an agent about to hand-roll
 HTTP meets the Client concept, because this RFC says in as many words that it does not close the
 delivery half — that is the write gate and the unauthored hook. A claim about arrival would read as
@@ -269,6 +273,23 @@ index them — but nobody should read a bare `unchecked` here as this repo not h
 <cmd>
 cd ~/Systemly/SystemLynx && npm run ontology
 </cmd>
+
+**Correction, same day, and it is against this claim's own instrument.** The mark above says the
+checker reported clean. It did — and it was clean over a document the ENGINE COULD NOT READ.
+systemview-test registered the four grammar names and autobot's lost-blocks guard found 16 of 19
+concepts unparseable: an opener pretty-printed across lines never matches, because the grammar reads
+line by line and a press writes back by line number. RFC-085's own worked example taught the split
+form, which is why every concept here had it; the example is corrected upstream now.
+
+**The defect in the checker was mine and is the same class it was written to catch.** It matched
+concepts with a DOTALL regex, so it spanned the split openers happily — a checker that asks ITSELF
+what a concept is instead of asking the engine, which is RFC-093's heading rule one level up. It is
+line-oriented now and a split opener FAILS it; proved by splitting one and watching it exit 1. The
+addresses themselves resolved then and resolve now, so the claim stands — but it stood on a weaker
+instrument than the note said, and that is recorded here rather than quietly repaired.
+
+Verified against the real engine rather than my own: `parse()` returns 1 ontology, 19 concepts and
+42 relations, and `lostBlocks()` returns zero.
 </claim>
 
 **Does this claim add up to the intent?** Slice 3's intent is that provenance is real rather than

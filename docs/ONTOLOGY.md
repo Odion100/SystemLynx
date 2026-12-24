@@ -2,8 +2,7 @@
 
 <ontology scope="project:systemlynx" label="SystemLynx" at="1798120000000">
 
-<concept id="systemlynx" label="SystemLynx"
-         docs="corpus:systemlynx:README.md#Service.module(name, constructor [,options])">
+<concept id="systemlynx" label="SystemLynx" docs="corpus:systemlynx:README.md#Service.module(name, constructor [,options])">
 The framework every project here is built on: one way for a browser, an app, or another service to
 reach a module's methods and hear its events, over HTTP and a socket, with the connection, the
 reconnect, the retry and the message framing already written. A module is a plain object whose
@@ -28,9 +27,7 @@ every caller's problem solved again locally.
 <relation verb="has-part" to="concept:mcp-server" relationship="MCPServer serves a running service's own methods as MCP tools, so an agent reaches them as tools rather than as HTTP" />
 </concept>
 
-<concept id="client" label="Client"
-         docs="corpus:systemlynx:docs/API.md#Client"
-         from="systemview-test:RFC-078|buAPI:G-91">
+<concept id="client" label="Client" docs="corpus:systemlynx:docs/API.md#Client" from="systemview-test:RFC-078|buAPI:G-91">
 Loads a Service by name and hands back every Module, methods and events included. **Two doors look
 alike:** `createClient()` returns a NEW independent Client — its own cache, its own session;
 `forceReload` refreshes a STALE surface on the Client you already have. Reach for a second
@@ -54,8 +51,7 @@ solved it, and the tell is in the caller, which is a different file nobody opens
 <relation verb="applies-to" to="concept:version-coupling" relationship="a Client and the Service it loads must be on matching major versions, and nothing says so when they are not" />
 </concept>
 
-<concept id="service" label="Service"
-         docs="corpus:systemlynx:docs/API.md#Service">
+<concept id="service" label="Service" docs="corpus:systemlynx:docs/API.md#Service">
 The server half: it hosts Modules, publishes them at `GET /<route>`, and answers a client's
 bootstrap with its own connectionData. `Service.module(name, constructor)` wires a plain object in;
 `Service.startService({ route, port })` binds the port and builds the socket layer.
@@ -77,9 +73,7 @@ inventing a service to hold it is the inverse error that reads as diligence.
 <relation verb="is-a" to="concept:dispatcher" relationship="a Service is an event surface as well as an answering one — it carries on, emit and $emit" />
 </concept>
 
-<concept id="app" label="App"
-         docs="corpus:systemlynx:docs/API.md#App"
-         from="G-104">
+<concept id="app" label="App" docs="corpus:systemlynx:docs/API.md#App" from="G-104">
 A Service with the client attached: one process that both serves its own modules and calls other
 services, which is what most consumers actually want. `App.startService` is `Service.startService`
 plus `useService`/`useModule` reaching outward, and `App.use(plugin)` is how a capability mounts
@@ -135,9 +129,7 @@ on, and so the choice between broadcasting and staying local is a choice somebod
 <relation verb="has-part" to="concept:socket-dispatcher" relationship="the SocketDispatcher is the Client's socket-facing half of this surface; the Dispatcher is the general one" />
 </concept>
 
-<concept id="http-client" label="HttpClient"
-         docs="corpus:systemlynx:docs/API.md#HttpClient"
-         from="G-103">
+<concept id="http-client" label="HttpClient" docs="corpus:systemlynx:docs/API.md#HttpClient" from="G-103">
 The transport underneath Client: `request` and `upload`, returning `res.data` and nothing else — it
 DISCARDS the response headers, so anything that needs `Set-Cookie` has to call axios or fetch itself,
 which is exactly what `createClient(myHttpClient)` is for.
@@ -160,9 +152,7 @@ service, or hand-rolls a request when the Client was the answer. The declared ed
 framework.
 </concept>
 
-<concept id="load-balancer" label="LoadBalancer"
-         docs="corpus:systemlynx:docs/API.md#LoadBalancer|corpus:systemlynx:docs/LOADBALANCER.md#Joining the cluster — the `clone` plugin"
-         from="G-31">
+<concept id="load-balancer" label="LoadBalancer" docs="corpus:systemlynx:docs/API.md#LoadBalancer|corpus:systemlynx:docs/LOADBALANCER.md#Joining the cluster — the `clone` plugin" from="G-31">
 Turns many identical instances of a service into one cluster, and does three jobs at once: service
 discovery, connect-time load balancing, and cluster delegation. **Discovery IS the balancing** — a
 client bootstraps by fetching connectionData from a URL, so the LoadBalancer is just "a URL that
@@ -180,8 +170,7 @@ deploy together, split on demand.
 <relation verb="applies-to" to="concept:service" relationship="any Service joins a cluster with one App.use(LoadBalancer.clone({url, serviceId}))" />
 </concept>
 
-<concept id="mcp-server" label="MCPServer"
-         docs="corpus:systemlynx:docs/API.md#MCPServer">
+<concept id="mcp-server" label="MCPServer" docs="corpus:systemlynx:docs/API.md#MCPServer">
 Serves a running service's own methods as MCP tools, so an agent reaches them as tools rather than as
 HTTP, and `client.loadMCP` consumes any MCP server from the other side. A service becoming an MCP
 surface is the framework's own feature, not something a consumer builds.
@@ -192,8 +181,7 @@ for the agent's benefit.
 <relation verb="applies-to" to="concept:server-module" relationship="it publishes the methods a module already has — curated by route, never re-declared" />
 </concept>
 
-<concept id="server-module" label="ServerModule"
-         docs="corpus:systemlynx:docs/API.md#ServerModule">
+<concept id="server-module" label="ServerModule" docs="corpus:systemlynx:docs/API.md#ServerModule">
 The hosted object: a plain object whose methods are assigned to `this`, living beside its own
 `methods.js` so the module file only wires them up. Nothing is a handler and nothing takes a request
 — they are functions, which is what lets the same object be hosted, called in process, or wrapped for
@@ -210,8 +198,7 @@ job.
 <relation verb="has-part" to="concept:middleware" relationship="a module declares its own before and after chains per method, beside the wiring" />
 </concept>
 
-<concept id="client-module" label="ClientModule"
-         docs="corpus:systemlynx:docs/API.md#ClientModule">
+<concept id="client-module" label="ClientModule" docs="corpus:systemlynx:docs/API.md#ClientModule">
 The client-side stand-in for a ServerModule: the same method names, each call crossing a wire, plus
 the event half — `on`, `once`, `emit`, `$clearEvent`. A consumer writes `Basketball.Games.on(...)`
 and never writes transport code.
@@ -243,8 +230,7 @@ otherwise.
 settles.
 </concept>
 
-<concept id="middleware" label="Middleware"
-         docs="corpus:systemlynx:docs/API.md#Middleware">
+<concept id="middleware" label="Middleware" docs="corpus:systemlynx:docs/API.md#Middleware">
 The `before` and `after` chains, DECLARED next to the wiring, per method — so one file answers what
 this module can do and what runs around each thing, and authorisation is readable without tracing a
 router. A chain registers against `$all`, a module, or one `module.method`.
@@ -262,8 +248,7 @@ same place it becomes true.
 <relation verb="applies-to" to="concept:client" relationship="the client composes the same chains — RFC 005 — so a hook can set headers or modify the payload before a call leaves" />
 </concept>
 
-<concept id="connection-data" label="connectionData"
-         docs="corpus:systemlynx:README.md#Client.loadService(url, [options])">
+<concept id="connection-data" label="connectionData" docs="corpus:systemlynx:README.md#Client.loadService(url, [options])">
 The one answer a Service gives at `GET /<route>` that a Client builds everything from: the
 serviceUrl, the host and port, the socket namespace and path, and one entry per module listing its
 route, its namespace and its methods. A client bootstraps by fetching it and connecting directly,
@@ -278,8 +263,7 @@ object can stand in for a service.
 <relation verb="applies-to" to="concept:client" relationship="everything a Client builds — modules, methods, sockets — comes out of this one answer" />
 </concept>
 
-<concept id="wire-envelope" label="the wire envelope"
-         docs="corpus:how-we-work:systemlynx.md#Call it through the client — never rebuild the envelope">
+<concept id="wire-envelope" label="the wire envelope" docs="corpus:how-we-work:systemlynx.md#Call it through the client — never rebuild the envelope">
 How a method's arguments travel: `{"__arguments": [ … ]}` — an **ARRAY**, so a method taking one
 object takes an array of one.
 
@@ -293,8 +277,7 @@ an afternoon on the wrapping.
 <relation verb="applies-to" to="concept:http-client" relationship="form-encoding the envelope is a custom HttpClient's own job, which is why touching __arguments there is legitimate" />
 </concept>
 
-<concept id="namespace-addressing" label="namespace addressing"
-         docs="corpus:systemlynx:docs/API.md#Service">
+<concept id="namespace-addressing" label="namespace addressing" docs="corpus:systemlynx:docs/API.md#Service">
 Everything a service publishes is reached at `Service.Module.method` — one address for a method,
 whether a browser, an app or another service is asking.
 
@@ -309,8 +292,7 @@ a claim its proof, one rung at a time.
 <relation verb="applies-to" to="concept:service" relationship="the Service is what owns the namespace; a module name and a method name are the whole address" />
 </concept>
 
-<concept id="version-coupling" label="version coupling"
-         docs="corpus:systemlynx:README.md#⚠️ Version compatibility">
+<concept id="version-coupling" label="version coupling" docs="corpus:systemlynx:README.md#⚠️ Version compatibility">
 Starting with v2.0.0 SystemLynx delivers server-to-client WebSocket events using Socket.io named
 events and rooms. This is a wire-protocol change, so a Service and its Clients must be on matching
 major versions. Pairing a v2 Service with a v1 Client — or the reverse — connects successfully and
@@ -327,9 +309,7 @@ be told about before it spends a day on it.
 <relation verb="applies-to" to="concept:service" relationship="the Service is the other half of the pair, and it reports nothing either" />
 </concept>
 
-<concept id="node-client" label="the Node client"
-         docs="corpus:systemlynx:docs/API.md#Client"
-         from="G-31">
+<concept id="node-client" label="the Node client" docs="corpus:systemlynx:docs/API.md#Client" from="G-31">
 The `systemlynx` package's own Client — CommonJS, `require("systemlynx")` — which is also the package
 that carries Service, App, ServerManager and LoadBalancer. A consumer running on Node gets the whole
 framework from one install.
@@ -341,9 +321,7 @@ framework from one install.
 <relation verb="mirrors" to="concept:browser-client" relationship="parallel files, not a shared core — a fix in one is not a fix" />
 </concept>
 
-<concept id="browser-client" label="the browser client"
-         docs="corpus:systemlynx:docs/API.md#Client"
-         from="G-32">
+<concept id="browser-client" label="the browser client" docs="corpus:systemlynx:docs/API.md#Client" from="G-32">
 The `systemlynx-client` package — ESM, `.mjs`, for a browser or a bundler, and it exports the
 consuming half ONLY: Client, HttpClient, Dispatcher. There is no App, no Service and no
 ServerManager in it, which is why a fix to any of those has no browser half to keep in step.

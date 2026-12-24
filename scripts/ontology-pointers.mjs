@@ -42,6 +42,26 @@ const ont = readFileSync(ONT, "utf8");
 const findings = [];
 let docsOk = 0, fromOk = 0;
 
+// ── A CHECKER THAT DISAGREES WITH THE ENGINE IS WORSE THAN NO CHECKER, and this one did.
+//
+// Its first version matched concepts with a DOTALL regex, so an opener pretty-printed across three
+// lines matched happily — and it reported CLEAN over a document in which 16 of 19 concepts were
+// UNPARSEABLE. autobot's own lost-blocks guard found them. The grammar reads LINE BY LINE and a
+// press writes back BY LINE NUMBER, so an opener must be whole on one line, and blocks must sit
+// flush-left because four spaces is markdown's code-block trigger.
+//
+// RFC-093 states this rule one level down — the checker asks the CHUNKER what a heading is, never
+// the resolver, because a checker built on a different notion than the engine reports a false clean.
+// The same error one level up is a checker that asks ITSELF what a concept is. So the scan below is
+// line-oriented on purpose: a split opener now FAILS here instead of passing.
+for (const [i, line] of ont.split("\n").entries()) {
+  if (!/^\s*<(ontology|concept|relation|uses)\b/.test(line)) continue;
+  if (!line.trimEnd().endsWith(">"))
+    findings.push({ id: `(line ${i + 1})`, addr: line.trim().slice(0, 60), why: "opener split across lines — the tag never matches and the body never folds" });
+  if (/^\s+</.test(line))
+    findings.push({ id: `(line ${i + 1})`, addr: line.trim().slice(0, 60), why: "block is indented — four spaces is markdown's code-block trigger, so it renders as code" });
+}
+
 // ── docs= — a corpus address, file + heading
 for (const [, id, docs] of ont.matchAll(/<concept id="([^"]+)"[^>]*?docs="([^"]+)"/gs)) {
   for (const addr of docs.split("|")) {
