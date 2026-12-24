@@ -212,7 +212,7 @@ last emits `unsubscribe`.
 **Why:** so calling a remote module reads exactly like calling a local object, which is what makes
 "write every cross-service call as if it were already remote" cost nothing.
 
-<relation verb="is-a" to="concept:server-module" relationship="it stands in for a ServerModule the service hosts — the pair is deliberate and each has its own section in API.md, and the proxied-by edge is authored on the ServerModule because read aloud the PROXY is the target" />
+<relation verb="proxies" to="concept:server-module" relationship="it stands in for one ServerModule the Service hosts, method name for method name, and the pair is deliberate — each half has its own section in API.md" />
 <relation verb="uses" to="concept:socket-dispatcher" relationship="its event half is the Client's SocketDispatcher, which is what joins and leaves the rooms" />
 </concept>
 
