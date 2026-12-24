@@ -13,8 +13,7 @@
 - **`ontology`** — the container holding a scope's concepts.
 - **`scope ladder`** — `system` · `project:<code>` · `agent:<slot>`, open upward. References flow UP,
   never down.
-- **`system tier` / `project tier`** — this RFC's split of SystemLynx's concepts between the two
-  rungs; defined in §3.
+- **`system tier` / `project tier`** — the two rungs SystemLynx's concepts are split across; §1.
 - **`provenance`** — the two fields that ground a concept: `docs=` (what documents it) and `from=`
   (what decided it).
 
