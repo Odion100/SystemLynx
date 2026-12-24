@@ -1,6 +1,5 @@
 # RFC-096 — SystemLynx's world, as the reference ontology
 
-
 <rfc id="RFC-096" arc="ARC-003-O-systemlynx-reference"/>
 
 <claims/>
@@ -119,6 +118,23 @@ the distinction is the thing worth teaching.
 `concept:node-client` and `concept:browser-client`, both `is-a → concept:client`, joined by a
 `mirrors` relation carrying *"parallel files, not a shared core — a fix in one is not a fix."* Two
 concepts that share a name and an API surface and are genuinely distinct.
+
+### §7 · Every deliberately-close pair carries its declared distinction
+
+The framework's names collide on purpose, and four pairs in this ontology are close enough to read as
+duplicates of each other. Each one carries an explicit relation saying the closeness is intended, and
+the relation is the concept's own statement that a reader is not looking at one thing written twice.
+
+| pair | why they converge | the declared edge |
+|---|---|---|
+| `node-client` / `browser-client` | same name, same API surface, two packages | `mirrors` — *"parallel files, not a shared core — a fix in one is not a fix"* |
+| `server-module` / `client-module` | the hosted object and the client-side proxy of it; each has its own section in `API.md` | `proxied-by` — *"a client module is the local stand-in for a server module: same method names, the call crosses a wire"* |
+| `client` / `http-client` | the shared stem is the whole problem — one loads services, one makes requests | `uses` — *"Client sends its calls through an HttpClient; replacing that transport is `createClient(myHttpClient)`, and it is the only supported way in"* |
+| `dispatcher` / `socket-dispatcher` | same stem, different layers | `has-part` — *"the socket dispatcher is the Client's socket-facing half; the Dispatcher is the general event surface"* |
+
+An authored edge between two converging concepts is the only thing that distinguishes a deliberate
+near-twin from an accident, so a pair left unjoined reads as a duplicate suspect for as long as it
+stands.
 
 ## Slices, in order
 
