@@ -31,7 +31,12 @@
     "publish:lib": "npm publish",
     "publish:client": "npm publish ./systemlynx-client",
     "ontology": "node scripts/ontology-check.mjs",
-    "browser:bundle": "node scripts/browser-bundle.mjs"
+    "browser:bundle": "node scripts/browser-bundle.mjs",
+    "proof:one-world": "node scripts/concept-proofs.mjs one-world",
+    "proof:root-eight": "node scripts/concept-proofs.mjs root-eight",
+    "proof:second-client": "node scripts/concept-proofs.mjs second-client",
+    "proof:silent-pairing": "node scripts/concept-proofs.mjs silent-pairing",
+    "proof:mirror-pair": "node scripts/concept-proofs.mjs mirror-pair"
   },
   "dependencies": {
     "axios": "^1.5.0",
