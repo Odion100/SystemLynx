@@ -110,7 +110,7 @@ because a consumer should reach for it.
 <relation verb="has-part" to="concept:namespace-addressing" relationship="ServerManager is what turns a module name and a method name into the route that answers them" />
 <relation verb="has-part" to="concept:router" relationship="the chain every request walks to become a method call — ServerManager mounts it per module method" />
 <relation verb="has-part" to="concept:express-server" relationship="the Express app ServerManager builds, or the one a consumer passed in, plus the upload middleware" />
-<relation verb="has-part" to="concept:web-socket-server" relationship="a SECOND http server carrying socket.io, separate from the Express one" />
+<relation verb="has-part" to="concept:web-socket-server" relationship="the socket.io instance ServerManager attaches to the SAME http server as the Express app — one listener, one port; a separate handle, never a separate server" />
 <relation verb="has-part" to="concept:socket-emitter" relationship="one emitter per module namespace, which is what module.emit reaches" />
 <relation verb="has-part" to="concept:parse-methods" relationship="what turns a plain object into the list of addresses to mount" />
 </concept>
@@ -410,13 +410,23 @@ documents the handle a consumer reads back, which is a different subject.
 </concept>
 
 <concept id="web-socket-server" label="the WebSocket server" docs="corpus:systemlynx:docs/API.md#The two servers — Express and WebSocket">
-A SECOND `http.Server`, built over its own bare Express app, carrying socket.io at a configured
-`path` with `cors.origin: "*"`. It is not the Express server above — the two listen independently,
-which is why `Service.server` and `Service.WebSocket` are different handles onto different things.
+The socket.io instance, mounted at a configured `path` with `cors.origin: "*"` — **on the same
+`http.Server` as the Express app, not on one of its own.** `ServerManager.js:65` wraps the Express
+app in one `httpServer`, line 69 hands THAT server to `socketIO()`, and line 116 calls `listen` on
+it once. One listener, one port, sockets at `/<route>/socket.io`.
 
 **Why:** named because "the server" is ambiguous in this framework in a way that costs a consumer an
 afternoon — and because `ServerManager.WebSocket` does not exist until `startService` builds it,
 which is exactly the trap G-104 was filed for.
+
+**CORRECTED 2026-12-24, and the old text was a confident wrong answer.** This concept previously
+read "a SECOND `http.Server`, built over its own bare Express app… the two listen independently."
+That is false, and it is the worst shape of false: a consumer taking it at its word goes looking for
+a second port, and the concept existed precisely to disambiguate "the server". `Service.server` and
+`Service.WebSocket` ARE two different handles — the http server and the socket.io instance — but
+they are two handles onto ONE listener, which is the distinction the old sentence collapsed in the
+wrong direction. Found because autobot's convergence reading ranked `server-manager` /
+`express-server` first in this ontology and sent me back to an edge I had stopped re-reading.
 
 <relation verb="uses" to="concept:express-server" relationship="socket.io is attached TO the http server wrapping the Express app - socketIO(httpServer) at ServerManager.js:69 - so there is ONE listener and ONE port, mounted at /[route]/socket.io, not a second server on a second port" />
 <relation verb="uses" to="concept:socket-emitter" relationship="every module namespace is a socket.io namespace carved off this one server" />
