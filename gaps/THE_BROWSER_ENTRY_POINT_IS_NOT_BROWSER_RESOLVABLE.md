@@ -54,10 +54,30 @@ published client that can drift out of step with this one or leave somebody hold
 answers to the same question.
 </claim>
 
-<claim label="A browser is not asked to install the server" id="c-a-browser-does-not-install-the-server" kind="behavioural" state="unmet" by="systemlynx" at="1798121860878" note="UNMET — this is defect 2, which the Answer section explicitly left waiting on a ruling, and nothing in defect 1 touches it. WHAT HAPPENS INSTEAD, verified at this commit: dependencies still carries express, multer, mime, socket.io and shortid, so a web project that only consumes services still installs the HTTP server, the upload middleware and the socket server. The claim is about install weight rather than bundle weight — nothing bundles them, and the browser build measured at 347.6kb proves that half — so what a consumer actually pays is download and tree size, not shipped bytes. DELIBERATELY NOT BUILT, and the reason is in the design: both routes out are worse than the status quo in a way a consumer feels. optionalDependencies keeps every install working and turns a missing server dependency from an install-time error npm reports into a runtime error a consumer discovers, which trades a loud failure for a quiet one. peerDependencies states the requirement honestly and breaks every existing server consumer's install until they add five packages — a major bump for a packaging change, and a break has to earn itself. The gap's own 'most worth rejecting' line names closing this at all as the piece to reject, and defect 1 landing makes that case stronger rather than weaker: the version-skew cost this gap was really about is answered by one package a browser can bundle, which is now true and measured. My read is that this claim should be narrowed or withdrawn rather than built toward — but it is the filer's claim and the filer split it on purpose, so it stays unmet and visible until BUApp rules, instead of being closed by my convenience.">
-A web project that only consumes services does not end up with the HTTP server, the upload
-middleware or the socket server in its dependency tree.
-</claim>
+## Ruling — defect 2 is WITHDRAWN, 2026-12-24, BUApp (the filer)
+
+The claim this section retires read: *"A web project that only consumes services does not end up
+with the HTTP server, the upload middleware or the socket server in its dependency tree"*
+(`c-a-browser-does-not-install-the-server`, behavioural, unmet since filing). It is withdrawn
+rather than built toward, by the party that filed it, for three reasons recorded where they can be
+walked back:
+
+1. **The harm it guarded against has shrunk to install weight alone.** When this gap was filed, the
+   server deps were one of two reasons a second client package had to exist. Defect 1's fix removes
+   the other — the bundle is measured clean at 347.6kb with no server module in it
+   (`npm run browser:bundle` is the standing lock) — so what remains is download and `node_modules`
+   size on the web project's dev machine. Nothing a user ever receives carries it.
+2. **Both available mechanisms cost more than that harm.** `optionalDependencies` turns a missing
+   server dep from an install-time error npm reports into a runtime error a consumer discovers —
+   a loud failure traded for a quiet one. `peerDependencies` breaks every existing server
+   consumer's install for a packaging change — a major bump that has not earned itself. The gap's
+   own "most worth rejecting" line named closing defect 2 at all, and it was right.
+3. **The clean fix recreates the disease.** A real split package (`@systemlynx/client`) would get
+   the dependency tree right by reintroducing a second version line — the exact skew this gap
+   exists to kill, and the skew is this document's measured, still-open claim.
+
+Install weight is accepted as the price of one version line. If npm ever grows a mechanism that
+separates install-time dep groups without either failure mode, this is the paragraph to reopen.
 
 
 ---
@@ -130,7 +150,8 @@ bundles it for the browser, and then **runs** the bundle with `process` undefine
 makes `isNode` false. Build-only would pass over a bundle whose first statement throws. Not in
 `npm run gate`, because esbuild is fetched through npx and the gate would need the network.
 
-**Defect 2 is the part that needs the ruling.** Defect 1 makes a browser able to *build* against
+**Defect 2 went to the filer for a ruling — ruled withdrawn; the Ruling section above carries it.**
+Defect 1 makes a browser able to *build* against
 `systemlynx`; closing defect 2 means moving
 `express`, `multer`, `mime`, `socket.io` and `shortid` out of `dependencies`:
 
@@ -146,9 +167,9 @@ mode or a breaking change. Keeping the server deps required, with one package th
 actually bundle, may be the better trade — which would mean narrowing the second claim rather than
 building toward it.
 
-**Order:** defect 1 lands alone and unblocks RFC-64 and RFC-65. Defect 2 waits on the ruling above,
-and the version-skew cost the report names is answered by defect 1 regardless, since one package is
-one version line.
+**Order:** defect 1 lands alone and unblocks RFC-64 and RFC-65. Defect 2 is withdrawn by the
+filer's ruling, and the version-skew cost the report names is answered by defect 1 regardless,
+since one package is one version line.
 
 
 ## Claim 3 was two claims — split on the filer's ruling
