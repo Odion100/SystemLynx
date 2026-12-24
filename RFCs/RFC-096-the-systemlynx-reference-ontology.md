@@ -13,8 +13,8 @@
 - **`ontology`** — the container holding a scope's concepts.
 - **`scope ladder`** — `system` · `project:<code>` · `agent:<slot>`, open upward. References flow UP,
   never down.
-- **`sibling hop`** — a reference from one project's concept to another's. `o15`'s ladder defines up
-  and down; this is neither; §3.
+- **`sibling hop`** — a reference from one project's concept to another's. Legal where the dependency
+  is real (RFC-085 `d-sibling-hop`), scope-qualified, never a promotion; §3.
 - **`provenance`** — the two fields that ground a concept: `docs=` (what documents it) and `from=`
   (what decided it).
 
@@ -95,24 +95,35 @@ root, reads eight edges and is done; the internals hang off `concept:server-mana
 `concept:client`, which is where a maintainer is already standing when they need them. Nothing at
 this size needs an adjacency optimisation, and nothing needed a rung.
 
-### §3 · Location and scope agree — and the sibling hop is not this document's to settle
+### §3 · Location and scope agree — and the sibling hop is legal
 
 The concepts are authored in this repo and scoped to this project, so there is no
 location-versus-authority split to argue. The `(id, scope)` key still does the guarding: the same id
 authored twice at `project:systemlynx` collides loudly, which is mechanical rather than a convention
 anyone has to remember.
 
-**What the retracted §1 was really reaching for, stated as the open question it is.** `o15` defines UP
-and DOWN: a project concept may reference a system concept, never the reverse. buAPI referencing
-`concept:project:systemlynx:client` is neither — project-to-project is a **sibling** hop, and the
-ladder does not define one. The grammar already makes the ADDRESS resolve: `concept:<scope>:<id>`
-"crosses the ladder" (RFC-085 §`<uses>`), one shape for the store key and the pointer checker. That
-is most of what the two-tier split was buying, and it was already in the approved grammar when this
-document argued it was missing.
+**The sibling hop — what the retracted §1 was really reaching for — is ruled legal, and slice 1 builds
+on yes.** `o15` defines UP (always legal) and DOWN (refused: the shared level rots from below) and is
+silent sideways, and that silence was the split's actual motivation — a provider with cross-project
+consumers stood itself a rung up because no legal sideways reference existed. RFC-085's
+`d-sibling-hop` closes it: **a project-to-project reference is legal where the dependency is real**,
+the consumer pointing at its provider by scope-qualified address (`concept:project:systemlynx:client`)
+rather than promoting it. Down stays refused and stays a pointer-checker finding; sideways is not a
+checker finding; up stays free.
 
-What stays undecided is whether a sibling reference is *legal*, not whether it resolves. That belongs
-to `O-concept-grammar`, filed as a thread with its owner — a provider does not get to answer "may my
-consumers point at me" by moving itself one rung up the ladder.
+The addressing half was never the hole. `concept:<scope>:<id>` "crosses the ladder" (RFC-085
+§`<uses>`), one shape for the store key and the pointer checker — already in the approved grammar
+while this document argued it was missing.
+
+**What the ruling's condition costs this ontology, stated because nothing checks it.** *"Where the
+dependency is real"* is the whole gate and it is deliberately unenforced — a sideways edge that
+mirrors no actual consumption draws no finding from anything. Here the traffic is one-way by
+construction: SystemLynx is the floor, so every sibling edge is INBOUND from a project that genuinely
+imports the package, and no concept in this ontology points sideways at anyone. The obligation that
+does land on this repo is the reverse-facing one — **a concept here must never reach sideways to
+borrow a consumer's vocabulary**, because a framework that references its own consumers has inverted
+the dependency it exists to document. That is a discipline for the author, not a rule a checker will
+catch.
 
 ### §4 · `concept:client` carries the two doors
 
@@ -169,9 +180,9 @@ stands.
 ## What this does NOT add
 
 - **No reasoner.** The agent traverses; `relationship=` is the whole engine.
-- **No rule for the sibling hop.** project-to-project is undefined on `o15`'s ladder and this
-  document does not define it (§3). The address already resolves; the legality is
-  `O-concept-grammar`'s, and a provider answering it for itself is how the shared level rots.
+- **No re-argument of the sibling hop.** It is settled upstream (RFC-085 `d-sibling-hop`) and §3
+  consumes the ruling rather than restating it. What this document adds is the one-way discipline
+  the ruling's unenforced condition leaves to the author.
 - **No projected instances.** Classes are authored here; enumeration is the projector's.
 - **It does not close the delivery half.** This RFC makes the concepts exist, be correct and be
   findable. Nothing here makes one ARRIVE at an agent about to write HTTP against a service — that is
@@ -184,11 +195,16 @@ container, the consumer-versus-maintainer distinction carried by DEPTH rather th
 ladder, and `concept:client` carrying the two-doors distinction as the flagship rather than the
 hand-roll slogan.
 
-The piece most worth rejecting is §3's deferral. This design hands the sibling-hop question to
-`O-concept-grammar` and then builds slice 1 as though the answer will be yes. If a sibling reference
-turns out to be illegal, every cross-project reference into this ontology is unreachable and
-something has to give — a system-scope concept standing in for the framework, or a change to the
-ladder — and slice 1 is the wrong thing to have shipped first.
+The piece most worth rejecting is §2. Everything this framework has — 8 majors, six cross-cutting
+concepts, and the internals below them — goes in ONE container, and the only thing standing between a
+cold agent and seventeen concepts is the root's eight-edge table of contents. If that is not enough
+structure, the fix is not a rung (§1 settles that) but a second organising device this document does
+not have, and §2 is where it would go.
+
+What is NO LONGER the weak point, recorded because it was named here and then answered: §3 deferred
+the sibling hop to `O-concept-grammar` and built on yes. The answer came back yes — RFC-085's
+`d-sibling-hop`, 2026-12-24 — with a condition that is explicitly not a checker finding, which §3 now
+carries as an authoring discipline instead.
 
 A dependency, now MET rather than assumed: this design rests on RFC-085's plural `docs=` and its new
 `from=` field, which were that RFC's own most-worth-rejecting piece. Its design block was approved
