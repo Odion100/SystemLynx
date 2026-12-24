@@ -187,6 +187,13 @@ surface is the framework's own feature, not something a consumer builds.
 for the agent's benefit.
 
 <relation verb="applies-to" to="concept:server-module" relationship="it publishes the methods a module already has — curated by route, never re-declared" />
+
+**Not one of the two servers.** `-server` here names a PROTOCOL surface, not a listener
+ServerManager stands up: the MCP server serves a Service's methods as tools to an MCP client
+and binds no port of SystemLynx's own. It shares a name-ending with `express-server` and
+`web-socket-server` and nothing else - flagged by autobot's convergence reading as a same-head
+pair, and ruled a spurious collision here rather than left for the next reader to re-derive.
+
 </concept>
 
 <concept id="server-module" label="ServerModule" docs="corpus:systemlynx:docs/API.md#ServerModule">
@@ -411,6 +418,7 @@ which is why `Service.server` and `Service.WebSocket` are different handles onto
 afternoon — and because `ServerManager.WebSocket` does not exist until `startService` builds it,
 which is exactly the trap G-104 was filed for.
 
+<relation verb="uses" to="concept:express-server" relationship="socket.io is attached TO the http server wrapping the Express app - socketIO(httpServer) at ServerManager.js:69 - so there is ONE listener and ONE port, mounted at /[route]/socket.io, not a second server on a second port" />
 <relation verb="uses" to="concept:socket-emitter" relationship="every module namespace is a socket.io namespace carved off this one server" />
 </concept>
 
