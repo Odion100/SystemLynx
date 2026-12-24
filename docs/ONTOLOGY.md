@@ -244,6 +244,8 @@ otherwise.
 
 **Why:** so a connection that fails is an event somebody can hear, rather than a promise that never
 settles.
+
+<relation verb="applies-to" to="concept:socket-emitter" relationship="the two ends of ONE wire protocol and they have to agree: this end emits `subscribe`/`unsubscribe` with an event NAME (SocketDispatcher.js:84,91), the SocketEmitter end turns those into socket.io room join/leave, and it publishes with `socket.to(name).emit(name, …)` — so THE ROOM NAME IS THE EVENT NAME. Disagree on a name and nothing errors; the subscriber simply never hears anything" />
 </concept>
 
 <concept id="middleware" label="Middleware" docs="corpus:systemlynx:docs/API.md#Middleware">
