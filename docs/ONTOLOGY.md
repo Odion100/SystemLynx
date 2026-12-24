@@ -93,7 +93,7 @@ hand.
 <relation verb="uses" to="concept:client" relationship="the attached Client is what App.useService and App.useModule reach other services through" />
 </concept>
 
-<concept id="server-manager" label="ServerManager">
+<concept id="server-manager" label="ServerManager" docs="corpus:systemlynx:docs/API.md#ServerManager">
 The HTTP and socket machinery a Service is built on: it creates the express app, mounts the routes, binds
 the port, and builds the socket.io server that `WebSocket` then answers with. A consumer passing
 their own express app — `createApp(myExpressApp)` — is opting out of the middleware the framework
@@ -115,7 +115,7 @@ because a consumer should reach for it.
 <relation verb="has-part" to="concept:parse-methods" relationship="what turns a plain object into the list of addresses to mount" />
 </concept>
 
-<concept id="dispatcher" label="Dispatcher">
+<concept id="dispatcher" label="Dispatcher" docs="corpus:systemlynx:docs/API.md#Dispatcher">
 The plain event surface the other abstractions are built on: `on`, `once`, `emit`, `$emit` and
 `$clearEvent`, with no wire of its own. Service, App and a loaded module each carry this surface,
 which is why the same two verbs work whether the listener is in the same process or across a socket.
@@ -342,7 +342,7 @@ fix's commit cannot tell from the source tree whether the half they install has 
 <relation verb="mirrors" to="concept:node-client" relationship="parallel files, not a shared core — a fix in one is not a fix" />
 </concept>
 
-<concept id="reserved-argument-names" label="reserved argument names">
+<concept id="reserved-argument-names" label="reserved argument names" docs="corpus:systemlynx:docs/API.md#Reserved argument names — `file` and `files`">
 `file` and `files` are RESERVED as top-level argument names. A ClientModule call carrying either one
 does not send JSON: the client lifts the value out of the arguments, replaces it with a marker, and
 re-routes the whole call as a multipart upload. Extraction is TOP-LEVEL ONLY — a nested `file` is
@@ -359,13 +359,14 @@ argument is the whole fix.
 **Why:** so the one place the framework silently reinterprets a caller's data is a thing an agent can
 be TOLD, rather than something learned from a transport crash that names nothing.
 
-**No `docs=`, and the absence is the point.** Nothing in `README.md` or `docs/API.md` mentions either
-word as reserved — the contract was enforced in `extractFilesFromArguments` and documented nowhere,
-which is how it cost a peer a debugging session. Slice 3 owes it a home; until then this concept is
-the only statement of it.
+**Documented in slice 3, and the absence it replaced is worth remembering.** Until 2026-12-24
+nothing in `README.md` or `docs/API.md` mentioned either word as reserved — the contract was
+enforced in `extractFilesFromArguments` and written down nowhere, which is how it cost a peer a
+debugging session. The chapter it now points at carries the top-level-only depth and its coupling to
+`MCPServer`'s refusal.
 </concept>
 
-<concept id="router" label="the Router chain">
+<concept id="router" label="the Router chain" docs="corpus:systemlynx:docs/API.md#The Router chain">
 Six stages, in order, and every request walks all of them: a tagging step that puts `module_name`,
 `fn` and a COPY of the Module on `req` → `parseRequest` → the module's `before` chain →
 `handleRequest` → the module's `after` chain → `sendResponseMiddleware`. `handleRequest` is where the
@@ -379,16 +380,16 @@ true`, and that marker is what lets a Client tell a real answer from a stranger 
 **Why:** so "a method is just a function" survives all the way to the wire — nothing in a module is a
 handler, and the chain is what makes that true rather than aspirational.
 
-**No `docs=`, and it is the sharpest example of the debt slice 3 owes.** The chain is documented
-nowhere. `docs/API.md#Middleware` documents two of these six stages and would resolve perfectly
-while saying nothing about the other four — a pointer that opens the wrong chapter is worse than
-none, which this plan measures elsewhere.
+**Documented in slice 3.** Before it the chain existed nowhere in prose, and the available
+pointer — `docs/API.md#Middleware` — documented two of these six stages and would have resolved
+perfectly while saying nothing about the other four. That is why the concept carried no address
+rather than a reaching one: a pointer that opens the wrong chapter is worse than none.
 
 <relation verb="uses" to="concept:middleware" relationship="the before and after chains are two of the six stages, and a module declares them per method" />
 <relation verb="applies-to" to="concept:reserved-argument-names" relationship="this is the SERVER end of that contract — parseRequest swaps the __file__ and __files__ markers back for multer's objects, so the two ends have to agree or an upload arrives as a literal string" />
 </concept>
 
-<concept id="express-server" label="the Express server">
+<concept id="express-server" label="the Express server" docs="corpus:systemlynx:docs/API.md#The two servers — Express and WebSocket">
 The Express app ServerManager builds — or the one a consumer handed to `startService({ server })` —
 carrying the multer upload middleware and a `temp` folder that is ensured at require time and
 cleared on start. Uploads land on the host's disk before a method ever sees them.
@@ -396,12 +397,12 @@ cleared on start. Uploads land on the host's disk before a method ever sees them
 **Why:** so a consumer can bring their own server and keep their own routes, which is the whole
 reason the framework mounts onto one rather than owning the process.
 
-**No `docs=`.** `docs/API.md#Service.server` documents the HANDLE a consumer reads back, not the
-server the framework builds or what it mounts onto it; the CORS consequence of passing your own is
-its own chapter and is reached from `startService`.
+**Documented in slice 3, in a chapter shared with the WebSocket server** — the two are named
+together because the fact worth having is that they are SEPARATE. `docs/API.md#Service.server`
+documents the handle a consumer reads back, which is a different subject.
 </concept>
 
-<concept id="web-socket-server" label="the WebSocket server">
+<concept id="web-socket-server" label="the WebSocket server" docs="corpus:systemlynx:docs/API.md#The two servers — Express and WebSocket">
 A SECOND `http.Server`, built over its own bare Express app, carrying socket.io at a configured
 `path` with `cors.origin: "*"`. It is not the Express server above — the two listen independently,
 which is why `Service.server` and `Service.WebSocket` are different handles onto different things.
@@ -413,7 +414,7 @@ which is exactly the trap G-104 was filed for.
 <relation verb="uses" to="concept:socket-emitter" relationship="every module namespace is a socket.io namespace carved off this one server" />
 </concept>
 
-<concept id="socket-emitter" label="the SocketEmitter">
+<concept id="socket-emitter" label="the SocketEmitter" docs="corpus:systemlynx:docs/API.md#SocketEmitter — `$emit` and `emit`">
 One per module, built on a Dispatcher, owning the socket.io namespace at `/{namespace}`. It joins and
 leaves ROOMS on `subscribe`/`unsubscribe` from the client, and it splits the verb in two: `$emit` is
 the original local emit, `emit` is replaced with one that sends `{ id, data, type: "WebSocket" }` to
@@ -423,13 +424,13 @@ the room of that name.
 built-in `error` event depends on — a failure is announced to server-side observers without being
 broadcast to every connected client.
 
-**No `docs=`.** `docs/API.md#module.emit(eventName, data)` documents the consumer-facing verb; the
-`$emit`/`emit` substitution that makes it work is described in no chapter.
+**Documented in slice 3.** `docs/API.md#module.emit(eventName, data)` documents the consumer-facing
+verb; the `$emit`/`emit` substitution that makes it work had no chapter until this one.
 
 <relation verb="uses" to="concept:dispatcher" relationship="it IS a Dispatcher with emit replaced — the local event surface is inherited rather than reimplemented" />
 </concept>
 
-<concept id="parse-methods" label="parseMethods">
+<concept id="parse-methods" label="parseMethods" docs="corpus:systemlynx:docs/API.md#parseMethods — what becomes an address">
 Reads a module object's own enumerable function properties, drops anything named in
 `reserved_methods`, and returns `{ method, fn }` for each — `post` for everything unless `useREST` is
 on and the name is one of `get`, `put`, `post`, `delete`, `options`, in which case the NAME decides
@@ -438,8 +439,9 @@ the verb.
 **Why:** so what is published is derived from the object rather than declared twice, and a method
 added to a module is addressable without anything being registered by hand.
 
-**No `docs=`.** The REST opt-in and the reserved-methods list are both consequences a consumer meets,
-and neither has a chapter.
+**Documented in slice 3.** The REST opt-in and the reserved-methods list are both consequences a
+consumer meets, and neither had a chapter until this one — the `useREST` surprise especially, where
+naming a method `delete` changes its HTTP verb.
 
 <relation verb="uses" to="concept:namespace-addressing" relationship="its output IS the address list — one entry per method the service will answer at" />
 </concept>

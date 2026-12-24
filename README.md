@@ -23,15 +23,17 @@ Find the full [API Documentation](https://github.com/Odion100/SystemLynx/blob/ma
 
 ## ⚠️ Version compatibility
 
-Starting with **v2.0.0**, SystemLynx delivers server-to-client WebSocket events using Socket.io **named events and rooms** — each client receives only the events it subscribed to, instead of a shared broadcast channel. This is a **wire-protocol change**, so a service and its clients must be on matching major versions:
+Starting with **v2.0.0**, SystemLynx delivers server-to-client WebSocket events using Socket.io **named events and rooms** — each Client receives only the events it subscribed to, instead of a shared broadcast channel. This is a **wire-protocol change**, so a Service and its Clients must be on matching major versions:
 
-| SystemLynx (service) | [`systemlynx-client`](https://www.npmjs.com/package/systemlynx-client) (browser / ESM) |
+| SystemLynx (Service) | Client |
 | :--- | :--- |
-| `2.x` | `2.x` |
+| `3.x` | `3.x` |
 
-Pairing a v2 service with a v1 client (or vice versa) will connect successfully but **silently deliver no events**. Upgrade both sides together.
+Pairing a v2 Service with a v1 Client (or the reverse) connects successfully but **silently delivers no events** — no error, no log. The HTTP half works, methods answer, and only the announcements are missing, which reads as *"nothing has happened yet"* rather than as a version problem. Upgrade both sides together.
 
-This coupling extends across the whole SystemLynx ecosystem: **[SystemView](https://www.npmjs.com/package/systemview)** and its SystemLynx plugin must also be on **v2.x** to work with v2 services and clients. Upgrade the entire stack together.
+**From 3.7.0 a browser installs this package.** `import { Client } from "systemlynx"` resolves the `browser` field to the client half and bundles with no Node polyfill — `npm run browser:bundle` is the check. The separate [`systemlynx-client`](https://www.npmjs.com/package/systemlynx-client) package exists for consumers who adopted it earlier; it is frozen at **3.4.1** and being retired, so new browser projects should install `systemlynx`.
+
+This coupling extends across the whole SystemLynx ecosystem: **[SystemView](https://www.npmjs.com/package/systemview)** and its SystemLynx plugin must be on a matching major to work with 3.x Services and Clients. Upgrade the entire stack together.
 
 ---
 

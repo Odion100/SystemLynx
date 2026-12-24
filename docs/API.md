@@ -17,6 +17,8 @@ For a high-level introduction see the [README](./README.md).
 - [MCPServer](#mcpserver)
 - [LoadBalancer](#loadbalancer)
 - [HttpClient](#httpclient)
+- [ServerManager](#servermanager)
+- [Dispatcher](#dispatcher)
 
 ---
 
@@ -370,6 +372,29 @@ for you. Hand-rolled HTTP against the wire is the most common way to get a silen
 of a service that is working perfectly.
 
 ---
+
+### Reserved argument names — `file` and `files`
+
+**`file` and `files` are reserved as TOP-LEVEL argument names.** A call carrying either one does not
+send JSON: the client lifts the value out of the arguments, replaces it with a marker, and re-routes
+the whole call as a multipart upload. `parseRequest` swaps the marker back for multer's object on the
+way in, so both ends have to agree.
+
+Extraction is **top-level only** — a nested `file` is ordinary data and travels untouched. That depth
+is load-bearing: `MCPServer`'s refusal of a remote caller's `file` argument is written to exactly the
+same depth, and making extraction recurse without changing that refusal would turn a nested
+`{ a: { file: "/etc/passwd" } }` into an unauthenticated file read.
+
+```javascript
+Api.save({ files: [1, 2, 3] });   // ✗ refused — `files` is reserved
+Api.save({ fileIds: [1, 2, 3] }); // ✓ ordinary JSON
+Api.save({ data: { file: "x" } });// ✓ nested, untouched
+```
+
+Misusing one is refused **by name**, before anything leaves the process, saying which word it was and
+what it received. Before that guard it failed as `foundFile.map is not a function` from inside the
+transport — and in a browser it did not fail at all: a plain object reached `FormData.append`, which
+stringifies it, so the upload left as `"[object Object]"` and the call succeeded carrying garbage.
 
 ### Request properties
 
@@ -1176,3 +1201,91 @@ const result = await HttpClient.upload({
   },
 });
 ```
+
+
+---
+
+## ServerManager
+
+`ServerManager` is what a `Service` or an `App` actually runs on: it builds the servers, mounts every
+module method as a route, and owns the socket side. A consumer never constructs one — `startService`
+does — but three of its behaviours are visible from the outside and are the reason things that look
+surprising are not bugs.
+
+### The Router chain
+
+Every request walks six stages, in this order:
+
+| | stage | what it does |
+|---|---|---|
+| 1 | tag | puts `module_name`, `fn` and a **copy** of the module on `req` |
+| 2 | `parseRequest` | assembles `arguments`, installs `res.sendError` / `res.sendResponse` |
+| 3 | `before` | the module's own before chain for this method |
+| 4 | `handleRequest` | **calls the method** |
+| 5 | `after` | the module's own after chain |
+| 6 | `sendResponseMiddleware` | writes the status and the envelope |
+
+**`handleRequest` is where `this` comes from.** The method is applied against
+`{ ...Module, req, res }` — a spread copy of the module with the request pair added. That single line
+explains two things consumers ask about: why `this.req` and `this.res` exist over RPC and are
+**absent when the same method is called in process**, and why `emit` survives the spread (it is an
+own enumerable closure on the module).
+
+A thrown error and a rejected promise both land in `sendError`, which answers the caller *and*
+`$emit`s a local-only `"error"` event on the module. Every response — success or failure — carries
+`SystemLynxService: true`, and that marker is what lets a Client tell a real answer from a stranger
+on the port.
+
+### The two servers — Express and WebSocket
+
+**These are different servers and they listen independently.** `ServerManager` builds an Express app
+(or uses the one you passed to `startService({ server })`) for HTTP, and a **second** `http.Server`
+over its own bare Express app to carry socket.io. That is why [`Service.server`](#serviceserver) and
+[`Service.WebSocket`](#servicewebsocket) are two different handles onto two different things.
+
+**`WebSocket` does not exist until `startService` runs.** Reading it before then is `undefined`, and
+that is correct rather than broken — there is no socket server yet. Read it after the `ready` event.
+
+The Express side carries the multer upload middleware and a `temp` folder that is ensured at require
+time and cleared on start: uploads land on the host's disk before any method sees them.
+
+### SocketEmitter — `$emit` and `emit`
+
+Each module gets one `SocketEmitter`, built on a [Dispatcher](#dispatcher), owning the socket.io
+namespace at `/{namespace}`. It joins and leaves **rooms** as clients `subscribe` and `unsubscribe`,
+and it splits the verb in two:
+
+- **`$emit`** is the original local emit — observers in this process only.
+- **`emit`** is replaced with one that sends `{ id, data, type: "WebSocket" }` to the room of that name.
+
+That split is what lets the built-in `"error"` event reach server-side observers without broadcasting
+every failure to every connected client.
+
+### parseMethods — what becomes an address
+
+The published surface is derived from the object, never declared twice. `parseMethods` reads a
+module's own function properties, drops anything named in `reserved_methods`, and returns one
+`{ method, fn }` per method — `post` for everything, unless `useREST` is on and the name is one of
+`get`, `put`, `post`, `delete`, `options`, in which case **the name decides the verb**.
+
+So adding a method to a module makes it addressable with nothing registered by hand — and naming a
+method `delete` under `useREST` changes its HTTP verb, which is a surprise worth knowing before it
+is a bug.
+
+---
+
+## Dispatcher
+
+The local event surface every other abstraction is built on: `on`, `once`, `emit`, `$clearEvent`.
+`Service`, `App` and each module are Dispatchers — which is why they all carry the same event verbs
+without any of them implementing events.
+
+`createDispatcher` is exported from the package root and can be used on its own for in-process
+events. Two things to know:
+
+- **`emit` is the one verb that gets replaced.** On a module, [`SocketEmitter`](#socketemitter--emit-and-emit)
+  swaps it for the room send and keeps the original as `$emit`. A bare Dispatcher has no `$emit`
+  until something does that.
+- **Reserved event names.** `connect`, `disconnect`, `connect_error` and the rest of socket.io's
+  lifecycle set are reserved: subscribing to one listens to the transport rather than to a room, and
+  the client relies on that to settle a socket that cannot connect.
