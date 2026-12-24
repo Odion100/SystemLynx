@@ -45,6 +45,8 @@ solved it, and the tell is in the caller, which is a different file nobody opens
 
 <relation verb="uses" to="concept:http-client" relationship="Client sends its calls through an HttpClient; replacing that transport is createClient(myHttpClient), and it is the only supported way in" />
 <relation verb="uses" to="concept:wire-envelope" relationship="the Client builds the envelope every call travels in, which is the main reason never to build one by hand" />
+<relation verb="has-part" to="concept:node-client" relationship="the Node package's Client, which is also the package carrying Service, App, ServerManager and LoadBalancer" />
+<relation verb="has-part" to="concept:browser-client" relationship="the browser package's Client, which carries the consuming half ONLY — no App, no Service, no ServerManager" />
 <relation verb="has-part" to="concept:client-module" relationship="loadService hands back one ClientModule per module the service published" />
 <relation verb="has-part" to="concept:socket-dispatcher" relationship="the SocketDispatcher is the Client's socket-facing half, which is what makes module.on work" />
 <relation verb="has-part" to="concept:connection-data" relationship="a Client bootstraps by fetching connectionData from a URL, and everything it builds comes out of that one answer" />
@@ -210,7 +212,7 @@ last emits `unsubscribe`.
 **Why:** so calling a remote module reads exactly like calling a local object, which is what makes
 "write every cross-service call as if it were already remote" cost nothing.
 
-<relation verb="proxied-by" to="concept:server-module" relationship="it stands in for a ServerModule the service hosts — the pair is deliberate and each has its own section in API.md" />
+<relation verb="is-a" to="concept:server-module" relationship="it stands in for a ServerModule the service hosts — the pair is deliberate and each has its own section in API.md, and the proxied-by edge is authored on the ServerModule because read aloud the PROXY is the target" />
 <relation verb="uses" to="concept:socket-dispatcher" relationship="its event half is the Client's SocketDispatcher, which is what joins and leaves the rooms" />
 </concept>
 

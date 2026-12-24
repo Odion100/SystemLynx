@@ -112,15 +112,25 @@ for (const [, target] of ont.matchAll(/<(?:relation|uses)[^>]*?(?:to|ref)="conce
   if (!target.includes(":") && !ids.has(target)) findings.push({ id: "(edge)", addr: `concept:${target}`, why: "no concept with that id in this ontology" });
 }
 
-// ── every concept must be REACHED BY AN INCOMING EDGE, which is stricter than the store needs and
-// is deliberate. An edge is stored once and traversed from both ends (RFC-091,
-// `c-an-edge-reads-from-both-ends`), so a concept with only OUTGOING edges is still findable there.
-// But RFC-096 §2 commits to a shape — the root holds the majors and everything else hangs ONE HOP
-// BELOW the abstraction that holds it — and a concept reached only by walking an edge backwards is
-// not hanging below anything. This rule enforces the design, not the store. It caught
-// `wire-envelope` on its first run.
-const reached = new Set([...ont.matchAll(/<(?:relation|uses)[^>]*?(?:to|ref)="concept:([^"]+)"/g)].map((m) => m[1]));
-for (const id of ids) if (id !== "systemlynx" && !reached.has(id)) findings.push({ id, addr: "(unreachable)", why: "no relation anywhere points at it" });
+// ── REACHABILITY IS DISTANCE FROM THE ROOT, NOT IN-DEGREE. The first version of this rule asked
+// only "does anything point at it", and a blind read found the live counter-example it cannot see:
+// `node-client` and `browser-client` pointed ONLY at each other, so each had in-degree 1 and both
+// hung below nothing, while §2 commits to "the two-package parity under Client". An in-degree rule
+// passes any mutually-pointing pair. `wire-envelope` was only caught because it had in-degree ZERO.
+//
+// Stricter than the store needs — an edge reads from both ends (RFC-091) — and deliberately so,
+// because §2 commits to a SHAPE a reader walks DOWN from the root.
+const ROOT = "systemlynx";
+const out = new Map([...ids].map((id) => [id, []]));
+for (const [, src, body] of ont.matchAll(/<concept id="([^"]+)"[^>]*>([\s\S]*?)<\/concept>/g))
+  for (const [, t] of body.matchAll(/<(?:relation|uses)[^>]*?(?:to|ref)="concept:([^"]+)"/g))
+    if (out.has(src)) out.get(src).push(t);
+const seen = new Set([ROOT]);
+const queue = [ROOT];
+while (queue.length) for (const n of out.get(queue.shift()) || []) if (!seen.has(n)) { seen.add(n); queue.push(n); }
+for (const id of ids)
+  if (!seen.has(id))
+    findings.push({ id, addr: "(unreachable)", why: `no path of edges from concept:${ROOT} reaches it — it hangs below nothing` });
 
 console.log(`ontology-pointers: ${ids.size} concepts, ${edges} edges, ${docsOk} docs= and ${fromOk} from= resolving`);
 const noDocs = [...ids].filter((id) => !new RegExp(`<concept id="${id}"[^>]*?docs="`, "s").test(ont));
