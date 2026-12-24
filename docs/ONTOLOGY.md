@@ -116,15 +116,14 @@ because a consumer should reach for it.
 </concept>
 
 <concept id="dispatcher" label="Dispatcher" docs="corpus:systemlynx:docs/API.md#Dispatcher" aliases="SystemLynx Dispatcher">
+**`emit` and `$emit` are NOT the same verb, and the difference is silent.** `emit` goes out over the
+socket to every subscribed client AND locally; `$emit` stays in process and is never broadcast. A
+local observer written with `emit` leaks to every client; a client-facing announcement written with
+`$emit` reaches nobody. The failure mode of each is to look like it worked.
+
 The plain event surface the other abstractions are built on: `on`, `once`, `emit`, `$emit` and
 `$clearEvent`, with no wire of its own. Service, App and a loaded module each carry this surface,
 which is why the same two verbs work whether the listener is in the same process or across a socket.
-
-**`emit` and `$emit` are NOT the same verb, and the difference is silent when you get it wrong.**
-`emit` goes out over the socket to every subscribed client AND locally; `$emit` stays in process and
-is never broadcast. So a local observer written with `emit` leaks to every client, and a
-client-facing announcement written with `$emit` reaches nobody — the failure mode of each is to look
-like it worked.
 
 **NOTHING DOCUMENTS THIS CONCEPT EITHER, and it is the worse of the two:** `Dispatcher` appears
 ZERO times in `docs/` and in the README, while the verbs it provides are documented all over API.md
@@ -137,13 +136,14 @@ on, and so the choice between broadcasting and staying local is a choice somebod
 </concept>
 
 <concept id="http-client" label="HttpClient" docs="corpus:systemlynx:docs/API.md#HttpClient" from="G-103" aliases="SystemLynx HttpClient">
-The transport underneath Client: `request` and `upload`, returning `res.data` and nothing else — it
-DISCARDS the response headers, so anything that needs `Set-Cookie` has to call axios or fetch itself,
-which is exactly what `createClient(myHttpClient)` is for.
+Client LOADS SERVICES; HttpClient MAKES REQUESTS — it is the transport underneath Client, and a
+transport with special needs (cookies, credentials, multipart) does NOT mean bypassing the Client.
+**The violation is bypassing the Client entirely, never customizing its transport**, and reading
+`__arguments` in a diff is not a finding by itself; reading it beside a bare `fetch` is.
 
-A transport with special needs — cookies, credentials, multipart — does NOT mean bypassing the
-Client. **The violation is bypassing the Client entirely, never customizing its transport**, and
-reading `__arguments` in a diff is not a finding by itself; reading it beside a bare `fetch` is.
+`request` and `upload` return `res.data` and nothing else — it DISCARDS the response headers, so
+anything that needs `Set-Cookie` has to call axios or fetch itself, which is exactly what
+`createClient(myHttpClient)` is for.
 
 It preserves ARRIVAL through a failure, which is what lets a caller's retry tell a definitive refusal
 from a service being down: a response that came back carries a marker through the throw even when its
@@ -239,11 +239,10 @@ last emits `unsubscribe`.
 </concept>
 
 <concept id="socket-dispatcher" label="SocketDispatcher">
-The Client's socket-facing half: it opens the module's socket, forwards the events a consumer
-subscribed to, and reference-counts room membership. It forwards socket.io's own lifecycle events as
-well as custom ones — `connect`, `disconnect`, `error` and `connect_error` — which is what lets a
-failed connection be heard at all; before that, `onAny` never saw them and a socket that could not
-connect left its caller waiting forever with nothing thrown.
+The Client's socket-facing half: it opens the module's socket, forwards subscribed events, and
+reference-counts rooms. **It forwards socket.io's own lifecycle events too — `connect`, `disconnect`, `error`, `connect_error` — which is what lets a failed connection be
+HEARD. Before that, `onAny` never saw them and a socket that could not connect left its caller
+waiting forever with nothing thrown.**
 
 **NOTHING DOCUMENTS THIS CONCEPT**, so `docs=` is absent. It is authored in slice 1 rather than with
 the internals because §7's declared pair with `concept:dispatcher` is slice-1 content — an unjoined
