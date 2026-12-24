@@ -39,8 +39,8 @@ in a process that never restarts a service that gains a method later leaves the 
 surface that cannot see it.
 
 **Why:** NEVER hand-roll an HTTP client against a service. `Client.loadService(url)` hands you every
-module before any code of yours touches the wire — and the question is asked on BOTH sides, because
-publishing at a namespace while a caller still hand-rolls HTTP has moved the problem rather than
+module before any code of yours touches the wire — and the question is asked on BOTH sides.
+Publishing at a namespace while a caller still hand-rolls HTTP has moved the problem rather than
 solved it, and the tell is in the caller, which is a different file nobody opens.
 
 <relation verb="uses" to="concept:http-client" relationship="Client sends its calls through an HttpClient; replacing that transport is createClient(myHttpClient), and it is the only supported way in" />
@@ -65,8 +65,8 @@ subscribes. Polling a method on a timer to find out whether something happened i
 event was owed and never published.
 
 **Why:** a service is what something becomes when it CROSSES A WIRE — browser to hub, shell to hub,
-process to process. Code called directly, in process, with no wire, is not a candidate, and
-inventing a service to hold it is the inverse error that reads as diligence.
+process to process. Code called directly, in process, with no wire, is not a candidate. Inventing a
+service to hold it is the inverse error, and it reads as diligence.
 
 <relation verb="has-part" to="concept:server-module" relationship="a Service hosts ServerModules — the plain objects whose methods it publishes" />
 <relation verb="has-part" to="concept:middleware" relationship="a Service declares its before and after chains per method, beside the wiring" />
@@ -155,15 +155,15 @@ one sends through — so a reader who conflates them reaches for the transport w
 service, or hand-rolls a request when the Client was the answer. The declared edge is on
 `concept:client` and reads `uses`, in that direction deliberately.
 
-**Why:** so a consumer with an unusual transport has a seam to use instead of a reason to leave the
-framework.
-
 **Not one of the two client PACKAGES.** `-client` here names the TRANSPORT underneath Client — the
 seam a consumer replaces with `createClient(myHttpClient)` — not a thing anybody installs. It shares
 its name-ending with `node-client` and `browser-client`, which are the two published packages, and
 nothing else; the pair that genuinely confuses is `client` / `http-client`, which §7 declares.
 Flagged by autobot's convergence reading as a same-head pair with both packages and ruled a spurious
 collision here, where a reader meets it, rather than left to be re-derived.
+
+**Why:** so a consumer with an unusual transport has a seam to use instead of a reason to leave the
+framework.
 
 </concept>
 
@@ -191,16 +191,16 @@ Serves a running service's own methods as MCP tools, so an agent reaches them as
 HTTP, and `client.loadMCP` consumes any MCP server from the other side. A service becoming an MCP
 surface is the framework's own feature, not something a consumer builds.
 
-**Why:** so the same module that answers a browser answers an agent, without a second surface written
-for the agent's benefit.
-
-<relation verb="applies-to" to="concept:server-module" relationship="it publishes the methods a module already has — curated by route, never re-declared" />
-
 **Not one of the two servers.** `-server` here names a PROTOCOL surface, not a listener
 ServerManager stands up: the MCP server serves a Service's methods as tools to an MCP client
 and binds no port of SystemLynx's own. It shares a name-ending with `express-server` and
 `web-socket-server` and nothing else - flagged by autobot's convergence reading as a same-head
 pair, and ruled a spurious collision here rather than left for the next reader to re-derive.
+
+**Why:** so the same module that answers a browser answers an agent, without a second surface written
+for the agent's benefit.
+
+<relation verb="applies-to" to="concept:server-module" relationship="it publishes the methods a module already has — curated by route, never re-declared" />
 
 </concept>
 
@@ -227,7 +227,7 @@ the event half — `on`, `once`, `emit`, `$clearEvent`. A consumer writes `Baske
 and never writes transport code.
 
 Subscriptions are socket.io ROOM joins on ONE socket and the client reference-counts them, so N
-channels is not N connections: only the first subscriber to a name emits `subscribe` and only the
+channels is not N connections. Only the first subscriber to a name emits `subscribe`, and only the
 last emits `unsubscribe`.
 
 **Why:** so calling a remote module reads exactly like calling a local object, which is what makes
