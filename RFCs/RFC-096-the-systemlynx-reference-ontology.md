@@ -210,6 +210,17 @@ An authored edge between two converging concepts is the only thing that distingu
 near-twin from an accident, so a pair left unjoined reads as a duplicate suspect for as long as it
 stands.
 
+**And for two of these four, nothing but this discipline will ever catch a missing edge.** A NAME
+collision is a different defect from a DEFINITION collision, and the system's only convergence
+instrument can see the second alone: `converging` compares BODIES by cosine (RFC-091,
+`c-found-by-the-body-not-the-name` — measured at a 0.105 margin, countersigned from this repo), which
+is correct and is the whole point, because it is what lets two concepts that share a name separate
+properly. The consequence is that `Client` / `HttpClient` and `Dispatcher` / `SocketDispatcher` —
+shared stem, genuinely unlike bodies — are exactly the pairs that reading will never surface. A fifth
+close pair added here without its edge draws no finding from anything. Filed against the instrument
+as autobot **G-109**; until it closes, the author is the guard, which is why the four are named
+individually above rather than described as *"names that converge."*
+
 <claim id="c-no-pair-reads-as-a-duplicate" owner="systemlynx" kind="contractual">When a reader meets either half of one of the four deliberately-close pairs this plan names, it names its twin and says why both are there — read from either end</claim>
 
 **Do these claims add up to the intent?** §4–§7 are the CONTENT half: the concepts that carry the
