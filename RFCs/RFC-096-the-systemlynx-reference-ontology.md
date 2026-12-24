@@ -186,6 +186,18 @@ depending on it. The invariant is about where the GRAPH goes.
 <cmd>
 cd ~/Systemly/SystemLynx && npm run ontology
 </cmd>
+<run title="no edge leaves this project — provable only because the fixture store contains this ontology and nothing else" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE, and note what the store then contains: 26 of mine and NOTHING else"}
+  - results.report.concepts = 26
+  - results.total = 26
+  - results.systemCount = 0
+  - results.agentCount = 0
+- Autobot.Test.corpusCheck({"corpus":"spec-corpus","scope":"project:systemlynx"}){title="every to= target resolves against a concept store holding ONLY project:systemlynx — so resolution IS the absence of a sideways hop, which the live store could never show"}
+  - results.findings lengthEquals 0
+  - results.kindsPresent lengthEquals 0
+- Autobot.Test.conceptsInScope({"scope":"project:systemlynx"}){title="and the 26 that resolved are all of them"}
+  - results.count = 26
+</run>
 </claim>
 
 ### Amendments to three claim statements — 2026-12-24, before the completeness press
@@ -475,6 +487,18 @@ index them — but nobody should read a bare `unchecked` here as this repo not h
 <cmd>
 cd ~/Systemly/SystemLynx && npm run ontology
 </cmd>
+<run title="the REAL pointer checker walks every address this ontology carries, set-wide, and comes back with nothing dangling" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE, and note what the store then contains: 26 of mine and NOTHING else"}
+  - results.report.concepts = 26
+  - results.total = 26
+  - results.systemCount = 0
+  - results.agentCount = 0
+- Autobot.Test.corpusCheck({"corpus":"spec-corpus","scope":"project:systemlynx"}){title="run autobot's own pointers.check over the whole corpus — not a stand-in of mine, which once reported CLEAN over a document the engine could not read"}
+  - results.checked.files = 1
+  - results.checked.addresses = 93
+  - results.findings lengthEquals 0
+  - results.kindsPresent lengthEquals 0
+</run>
 
 **Correction, same day, and it is against this claim's own instrument.** The mark above says the
 checker reported clean. It did — and it was clean over a document the ENGINE COULD NOT READ.
@@ -934,6 +958,40 @@ concept-store claim structurally un-spec'able, is simply false. Corrected there.
 own stanza, then reset → seed from `docs/ONTOLOGY.md` → ask → assert is a real re-runnable defence
 that reddens when a body is reworded. **Not verified, not built.** It is the next work on this
 document, and until it lands these eight stay honestly marked and honestly unproved.
+
+### AND THE DEBT IS DISCHARGED — 8 of 8 ACTUALLY MET, 2026-12-24
+
+**Everything above about the debt is now history rather than status, and it closed by one more of my
+rulings turning out to be wrong.** I had written that the last two claims — the pointer pair — could
+not be spec'd because they quantify over the whole address set and no door answers set-wide. A peer
+pushed back: *if a set-wide door is what's missing rather than the claim being unprovable, that is a
+gap worth filing — I'd rather you file that than soften the sentence.* I went to file it and looked
+first. **`Autobot.Test.corpusCheck({corpus, scope})` runs autobot's own `pointers.check` over a whole
+corpus and hands back every finding plus a `kinds` tally.** The door existed. Third wrong ruling of
+the day, and the only one caught before it reached anybody.
+
+**The absence claim got the better proof of the two, and it is the fixture's ISOLATION that proves
+it.** `c-nothing-here-points-at-a-consumer` asserts a negative — no edge leaves this project — which
+is exactly the shape nothing can normally check. In the LIVE store it is unprovable: a consumer's
+concept might genuinely exist, so a sideways `to=` would resolve and look fine. In the scratch store
+seeded by `gateSeedLoad` the registry contains **this ontology and nothing else** (`total: 26`,
+`systemCount: 0`, `agentCount: 0`) — so every `to=` resolving IS the absence of a sideways hop. The
+isolation is not hygiene here; it is the instrument. And the claim's own carve-out holds in the same
+run: `from=` provenance naming `buAPI:G-91` resolves against files and the registry rather than the
+concept store, so provenance may name a consumer while no edge does.
+
+**Eight `<run project="autobot">` blocks, 8 passed, 0 failed, no unbuilt section** — and every
+operator red-tested rather than trusted: `lengthEquals 8 → 99`, `score >= 0.75 → 0.99`,
+`matched → DELIBERATELY WRONG`, `addresses 93 → 999`, each failing hard and naming the real value.
+
+**One false green was caught on the way and is worth more than the proofs.** The first pairs block
+wrote the contains form as a bare `- ~ twin-id`, which is unparseable. `runProofs` answered *"6
+tests — 6 passed, 0 failed"* with a separate section below reading *"8 specs could not be built"* —
+the block passed on its one readable assertion while all eight real checks were dropped. A step with
+an unparseable assertion is treated as a step with NO assertion rather than a broken one, so it
+cannot fail. Filed as systemview **G-118**, accepted with a design; the word they landed on is
+`inconclusive`, and their walk found a test already standing guard over the behaviour whose TITLE
+asserts the thing I proved false while its assertions check something else.
 
 **AND THE SHARPEST PART IS WHERE THE WRONG RULING WAS KEPT.** It sat on my whiteboard under the
 heading *"CORRECTED — do not re-derive this"* — a fence I built around my own error, which would have
