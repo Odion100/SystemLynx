@@ -326,6 +326,35 @@ individually above rather than described as *"names that converge."*
 <cmd>
 cd ~/Systemly/SystemLynx && npm run ontology
 </cmd>
+<run title="each of the four deliberately-close pairs names its twin and says why both are there, arriving at EITHER half" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE through the real index pass"}
+  - results.report.concepts = 26
+- Autobot.Test.conceptsAt({"id":"node-client","scope":"project:systemlynx"}){title="pair 1, from the Node half"}
+  - results.out[1].verb = mirrors
+  - results.out[1].to.id = browser-client
+- Autobot.Test.conceptsAt({"id":"browser-client","scope":"project:systemlynx"}){title="pair 1, from the browser half — the mirror is written at both ends on purpose"}
+  - results.out[1].verb = mirrors
+  - results.out[1].to.id = node-client
+- Autobot.Test.conceptsAt({"id":"server-module","scope":"project:systemlynx"}){title="pair 2, from the server half"}
+  - results.out[0].verb = proxied-by
+  - results.out[0].to.id = client-module
+- Autobot.Test.conceptsAt({"id":"client-module","scope":"project:systemlynx"}){title="pair 2, from the client half"}
+  - results.out[0].verb = proxies
+  - results.out[0].to.id = server-module
+- Autobot.Test.conceptsAt({"id":"client","scope":"project:systemlynx"}){title="pair 3, from Client — the one a consumer reaches for by name"}
+  - results.out[0].verb = uses
+  - results.out[0].to.id = http-client
+- Autobot.Test.conceptsAt({"id":"http-client","scope":"project:systemlynx"}){title="pair 3, from the transport — which owns no edge to Client, so this reads it off the IN side"}
+  - results.out lengthEquals 0
+  - results.in[1].verb = uses
+  - results.in[1].from.id = client
+- Autobot.Test.conceptsAt({"id":"dispatcher","scope":"project:systemlynx"}){title="pair 4, from the general event surface"}
+  - results.out[0].verb = has-part
+  - results.out[0].to.id = socket-dispatcher
+- Autobot.Test.conceptsAt({"id":"socket-dispatcher","scope":"project:systemlynx"}){title="pair 4, from the socket half — it carries NO edge back, so this is the IN side doing the work the claim promises"}
+  - results.in[1].verb = has-part
+  - results.in[1].from.id = dispatcher
+</run>
 </claim>
 
 ### The corpus is indexed, and the partition is RFC-093's — measured 2026-12-24
