@@ -30,7 +30,7 @@
     "testbed": "nodemon testbed/start.js",
     "publish:lib": "npm publish",
     "publish:client": "npm publish ./systemlynx-client",
-    "ontology": "node scripts/ontology-pointers.mjs",
+    "ontology": "node scripts/ontology-check.mjs",
     "browser:bundle": "node scripts/browser-bundle.mjs"
   },
   "dependencies": {
