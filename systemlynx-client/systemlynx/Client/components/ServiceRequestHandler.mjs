@@ -8,6 +8,55 @@ const makeQuery = (data) =>
     (query, name) => (query += `${name}=${data[name]}&`),
     "?"
   );
+// RESERVED NAMES MUST NAME THEMSELVES WHEN THEY ARE MISUSED.
+//
+// A top-level `file` or `files` property does not travel as data — it is pulled out of the arguments
+// here, replaced with a marker, and the whole call is re-routed through a multipart upload. So the
+// two words are a WIRE CONTRACT, not ordinary argument names. Nothing said so.
+//
+// What happened before this guard: a method taking `{ files }` as ordinary data — a list of ids, a
+// count, an object — was hijacked, and died downstream on `foundFile.map is not a function`, thrown
+// from inside the transport, naming nothing the caller wrote. In a browser it was worse than a
+// throw: a plain object reached `FormData.append`, which stringifies it, so the upload left as
+// "[object Object]" and the call SUCCEEDED with corrupted content. A confident wrong answer costs
+// more than an error, because it is believed.
+//
+// The names stay reserved — consumers ship against them and a break has to earn itself. What changes
+// is that misusing one says so, in the caller's vocabulary, before anything leaves the process.
+// Reported by autobot-92, 2026-12-24.
+const isPlainObject = (v) =>
+  v !== null && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype;
+
+const assertFileShaped = (name, value) => {
+  const reserved =
+    "[SystemLynx][Client]: `" +
+    name +
+    "` is a RESERVED top-level argument name — the client pulls it out of the arguments and sends " +
+    "the call as a multipart upload instead of JSON.";
+  const rename =
+    " If this is ordinary data rather than an upload, rename the argument; nothing else about the " +
+    "call has to change.";
+
+  if (name === "files" && !Array.isArray(value))
+    throw new Error(
+      reserved +
+        " It must be an ARRAY of files (paths, streams, or File objects); received " +
+        (value === null ? "null" : typeof value) +
+        "." +
+        rename
+    );
+
+  const bad = (Array.isArray(value) ? value : [value]).find(isPlainObject);
+  if (bad)
+    throw new Error(
+      reserved +
+        " A file must be a path, a stream, or a File object; received a plain object with keys [" +
+        Object.keys(bad).join(", ") +
+        "]." +
+        rename
+    );
+};
+
 const extractFilesFromArguments = (__arguments) => {
   let foundFile = null;
   let fileType = null;
@@ -17,12 +66,14 @@ const extractFilesFromArguments = (__arguments) => {
       if (arg.file) {
         if (foundFile)
           throw new Error("Only one file or files allowed across arguments.");
+        assertFileShaped("file", arg.file);
         foundFile = arg.file;
         fileType = "file";
         arg.file = "__file__";
       } else if (arg.files) {
         if (foundFile)
           throw new Error("Only one file or files allowed across arguments.");
+        assertFileShaped("files", arg.files);
         foundFile = arg.files;
         fileType = "files";
         arg.files = "__files__";

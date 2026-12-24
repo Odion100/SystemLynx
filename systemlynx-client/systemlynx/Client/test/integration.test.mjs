@@ -200,6 +200,28 @@ async function main() {
     await new Promise((r) => reprice.close(r));
   });
 
+  // --- `file`/`files` are reserved, and the BROWSER was the worse half ---
+  //
+  // On Node a misused `files` at least threw. In a browser a plain object reached
+  // `FormData.append`, which stringifies it — so the upload left as "[object Object]" and the call
+  // SUCCEEDED carrying garbage. An error a consumer can catch; a confident wrong answer they cannot,
+  // which is why this half is locked here and not only in the jest suite.
+  await test("`files` carrying ordinary data is refused by name, not stringified (browser)", async () => {
+    let err = null;
+    try {
+      await service.Api.echo({ files: 3 });
+    } catch (e) {
+      err = e;
+    }
+    assert.ok(err, "the call should have been refused");
+    const message = String(err.message || err);
+    assert.ok(
+      message.includes("`files` is a RESERVED top-level argument name"),
+      `message did not name the reserved word: ${message}`
+    );
+    assert.ok(!message.includes("is not a function"), "the message should not be a transport crash");
+  });
+
   // --- G-31: A SOCKET THAT CANNOT CONNECT MUST SETTLE, in the BROWSER client too ---
   //
   // The gap's claim names three sites — this client's `loadService`, the Node client's, and the
