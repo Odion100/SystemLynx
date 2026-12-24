@@ -27,7 +27,7 @@ every caller's problem solved again locally.
 <relation verb="has-part" to="concept:mcp-server" relationship="MCPServer serves a running service's own methods as MCP tools, so an agent reaches them as tools rather than as HTTP" />
 </concept>
 
-<concept id="client" label="Client" docs="corpus:systemlynx:docs/API.md#Client" from="systemview-test:RFC-078|buAPI:G-91">
+<concept id="client" label="Client" docs="corpus:systemlynx:docs/API.md#Client" from="systemview-test:RFC-078|buAPI:G-91" aliases="a second independent client|how do I get another client|two clients at once|refresh a stale client surface|reload a client">
 Loads a Service by name and hands back every Module, methods and events included. **Two doors look
 alike:** `createClient()` returns a NEW independent Client — its own cache, its own session;
 `forceReload` refreshes a STALE surface on the Client you already have. Reach for a second

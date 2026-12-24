@@ -208,9 +208,9 @@ The flagship concept, and its body is the §"problem" finding rather than the sl
 `from="RFC-078|buapi:G-91"` — the measurement that priced the rule, and the false belief that proves
 the distinction is the thing worth teaching.
 
-<claim label="Upon an agent asking the concept space how to get a second independent SystemLynx client, it is told that a second createClient call already is one — and told separately that forceReload refreshes the Client it already has" id="c-a-second-client-is-not-a-reload" owner="systemlynx" reviewers="buapi" kind="contractual" state="unmet" by="systemlynx" at="1798136292847" note="STILL UNMET, BUT THE REASON HAS CHANGED AND THE NEW ONE IS A FINDING RATHER THAN A BLOCKER — which is the whole point of re-walking a claim instead of leaving it parked. The old reason was that nothing reached the concept space at all: an agent asking got a definite refusal across zero scopes. That is gone; the concepts are registered through the document's own stanza and the space answers. WHAT HAPPENS INSTEAD, MEASURED: asked in THIS CLAIM'S OWN WORDS — 'how do I get a second independent SystemLynx client' — the top hit is node-client at 0.6992, then browser-client 0.6644, then version-coupling 0.6597. The concept:client that actually answers the question, and whose body carries 'Two doors look alike: createClient() returns a NEW independent Client — its own cache, its own session', IS NOT IN THE TOP FIVE. Reword the question to name the mechanism — 'does calling createClient twice give me two independent clients or do I need forceReload' — and concept:client comes first at 0.7771. So the knowledge is there, correct, and findable only by someone who already knows the word to use, which is the exact condition this ontology exists to remove. THE CAUSE IS MINE AND IT IS THE LABELS. node-client is labelled 'the Node client' and browser-client 'the browser client'; both spell the generic word out in prose, while concept:client is labelled 'Client'. A question containing the ordinary word 'client' therefore converges on the two PACKAGE concepts rather than on the abstraction, and an agent asking the most natural form of this question is answered with a package comparison. That is not a retrieval defect to file against anybody — it is my naming, and it is the first measured instance of a prose-level cost in this ontology that no checker, no pointer walk and no geometry reading could have surfaced; only asking the question the way a stranger would. I am not nudging this green by rewording the claim to the question that works, because the claim is written as what an AGENT ASKS and softening it to what retrieves well would be moving the finish line to where the arrow landed. The next edit to this ontology owes the fix, and it is a naming question rather than a text one: either the two package concepts stop carrying the bare word in their labels, or concept:client's body has to say 'a second independent client' in the words somebody would search for." told="systemlynx">
+<claim label="Upon an agent asking the concept space how to get a second independent SystemLynx client, it is told that a second createClient call already is one — and told separately that forceReload refreshes the Client it already has" id="c-a-second-client-is-not-a-reload" owner="systemlynx" reviewers="buapi" kind="contractual" state="met" by="systemlynx" at="1798143979966" note="MET — and the diagnosis this claim carried for a day was WRONG, which is the more useful half. BEFORE (reproduced today, identical to the earlier figures): asked in this claim's own words, node-client 0.6992, browser-client 0.6644, version-coupling 0.6597, mcp-server 0.5853, load-balancer 0.5611 — concept:client absent from the top five. AFTER: client 0.7836 via:alias, FIRST, with node-client unchanged at 0.6992 below it. The expert wording is undisturbed — client 0.7761 via:body (was 0.7771; noise). Both doors now land on the concept whose body carries 'createClient() returns a NEW independent Client — its own cache, its own session; forceReload refreshes a STALE surface on the Client you already have', which is both halves of what this claim says an agent must be told. THE OLD NOTE SAID 'THE CAUSE IS MINE AND IT IS THE LABELS' AND PRESCRIBED EITHER RENAMING THE TWO PACKAGE CONCEPTS OR REWRITING concept:client'S BODY. The first of those is INERT and I would have spent the work finding out: concepts.cjs:238 is bodyText = [rec.body, rec.why], with the comment in the source saying it outright — 'a concept's OWN vector is its body and its why, never its label or its id'. Renaming node-client from 'the Node client' changes nothing about what answers, because the space never read that label. The label diagnosis was a plausible story about a mechanism I had not opened, and my own store had the measurement contradicting it. THE REAL MECHANISM IS THE ONE NEITHER THE NOTE NOR I KNEW EXISTED: concepts.cjs:244 pushes an ALIAS ENTRY VECTOR per alias — each alias embedded as its own short text, resolving to the concept, and deliberately excluded from every pairwise reading so it cannot manufacture a duplicate-suspect finding. That is purpose-built for exactly this defect: a concept whose knowledge is correct and reachable only by someone who already knows the word. FIX: concept:client carries aliases='a second independent client|how do I get another client|two clients at once|refresh a stale client surface|reload a client'. No body text changed, no label changed, no relation added — 26 concepts and 60 relations before and after, lostBlocks []. The ask now reports via:alias on the natural question and via:body on the mechanism question, so the two populations are distinguishable in the answer itself. A GRAMMAR FINDING FALLS OUT OF THIS AND IT IS NOT MINE TO FIX: `aliases=` is read by stanzaOf at concepts.cjs:804 through the same listAttr that handles docs= and from=, and embedded at :244 — and it appears NOWHERE in RFC-085 or the meta-ontology corpus. The engine supports a field the published grammar does not name, and it happens to be the only mechanism addressing findability-by-stranger. No author working from the grammar could know it exists; I found it reading the source after my own prescribed fix turned out to be half-impossible. Filed to the grammar's owner. I also nearly filed a false gap on the way here — grepped docs.cjs for 'alias', got zero, and concluded the markdown grammar could not express one; stanzaOf is in concepts.cjs, not docs.cjs. Wrong file, right-looking answer. PROOF LIMIT, UNCHANGED AND STATED RATHER THAN DRESSED: kind=contractual owes a <test/> or a <run>, the cmd below satisfies neither, and this claim therefore reads unproved for exactly the same structural reason as its four siblings — runProofs resolves services inside the document's own project and the concept store's only front is Autobot.Test.* in autobot's registry. SystemLynx is the floor these things are built on; standing up a service here that reaches UP into the harness to test the harness is a wrong-way dependency, not a missing wrapper. That is autobot's G-109 and is not re-litigated here. ONE MORE MEASUREMENT, UNRELATED TO THE CLAIM AND WORTH THE LINE BECAUSE IT COST ME TWENTY MINUTES: two concurrent node processes both calling concepts.ask on this collection sat at 0% CPU with 0.34s of CPU time and never answered or exited. A single process answered the same question in seconds. I am recording what I observed and not naming the mechanism." told="systemlynx">
 <cmd>
-cd ~/autobot/electron/agents && node -e '(async()=>{const c=require("./concepts.cjs");for(const q of ["how do I get a second independent SystemLynx client","does calling createClient twice give me two independent clients or do I need forceReload"]){const r=await c.ask({question:q,scope:"project:systemlynx",k:5});console.log("Q:",q);for(const h of r.results)console.log("   ",h.id,h.score.toFixed(4))}})()'
+cd ~/autobot/electron/agents && node -e '(async()=>{const c=require("./concepts.cjs");for(const q of ["how do I get a second independent SystemLynx client","does calling createClient twice give me two independent clients or do I need forceReload"]){const r=await c.ask({question:q,scope:"project:systemlynx",k:5});console.log("Q:",q);for(const h of r.results)console.log("   ",h.id,h.score.toFixed(4),h.via||"")}process.exit(0)})().catch(e=>{console.error(e.message);process.exit(1)})'
 </cmd>
 </claim>
 
@@ -223,7 +223,7 @@ cd ~/autobot/electron/agents && node -e '(async()=>{const c=require("./concepts.
 
 <claim label="Upon an agent asking the concept space why a connected SystemLynx Service delivers no events, it is told that a v1 Client on a v2 Service connects and then goes silent" id="c-the-silent-pairing-is-told" owner="systemlynx" kind="contractual" state="met" by="systemlynx" at="1798136276454" note="MET, and this is the flagship — the one the whole plan was built around, because the failure it describes has no error, no log and no symptom except an absence. Asked live in the words an agent actually hits it with: 'why does a connected SystemLynx service deliver no events while its methods still answer' returns version-coupling as the TOP hit at 0.8089, which is the highest score any question got against this ontology and comfortably clear of the field. The concept it lands on carries the README's own words plus the sentence the README does not say: the HTTP half works, methods answer, only the announcements are missing, so it reads as 'nothing has happened yet' rather than as a version problem. The old note said this repo's half was finished and the delivery half was not — that is what changed, and it changed through the document's own stanza being registered by the real index path once autobot's G-112 was fixed, not through anything hand-written into his store to make a sentence green. AND THE CONCEPT GOT MORE TRUE TODAY, not just more reachable: autobot's convergence reading surfaced socket-dispatcher ~ version-coupling as a close undeclared pair, and reading it showed this concept had no edge to the component where its silence actually lives. Declared — the v2 change is the named-event-and-room protocol, the SocketDispatcher is its client half, so the handshake still succeeds and only the rooms diverge, which is precisely why there is no error to catch. An agent that lands here now has one hop to the code rather than a paragraph and a search. Proof is a cmd in the fold asking the live space. Proof limit stated: the ask runs in process against concepts.cjs, so it rests on a cmd and reads unproved against a contractual kind until the concept verbs grow a service front (autobot G-109) — and I would rather say that than dress a cmd as a spec." told="systemlynx">
 <cmd>
-cd ~/autobot/electron/agents && node -e '(async()=>{const c=require("./concepts.cjs");const r=await c.ask({question:"why does a connected SystemLynx service deliver no events while its methods still answer",scope:"project:systemlynx",k:3});for(const h of r.results)console.log(h.id,h.score.toFixed(4))})()'
+cd ~/autobot/electron/agents && node -e '(async()=>{const c=require("./concepts.cjs");const r=await c.ask({question:"why does a connected SystemLynx service deliver no events while its methods still answer",scope:"project:systemlynx",k:3});for(const h of r.results)console.log(h.id,h.score.toFixed(4));process.exit(0)})().catch(e=>{console.error(e.message);process.exit(1)})'
 </cmd>
 </claim>
 
@@ -235,7 +235,7 @@ concepts that share a name and an API surface and are genuinely distinct.
 
 <claim label="When an agent meets either of SystemLynx's two Client packages, it is told the other one exists and that they are parallel files with no shared core, so a fix has to be made twice" id="c-a-fix-in-one-client-is-not-a-fix" owner="systemlynx" reviewers="buapp" kind="contractual" state="met" by="systemlynx" at="1798136265523" note="MET, and the blocker that held it was removed legitimately rather than worked around. The old note said marking this green would mean hand-writing his live store to make my own document read better, and refused on that ground — correctly. What changed is that the concepts went in through the DOCUMENT'S OWN STANZA, parsed by the same stanzaOf and written by the same replaceFrom the index pass calls, once autobot's G-112 was fixed. No hand-written declare, no concept invented to satisfy a sentence; the registration the system was designed to do, unblocked. Asked live: 'is a fix to the SystemLynx client automatically in the browser client too' returns browser-client at 0.7506 as the top hit, and the concept it lands on names the other package, its module system and its contents. Both ends carry mirrors edges pointing at each other, which is the one relation this ontology writes in both directions on purpose. AND THE EDGE PROSE WAS FIXED TODAY BEFORE I WOULD SIGN THIS, because reading it as a stranger showed it failed the thing this claim is about: 'parallel files, not a shared core — a fix in one is not a fix' states the HAZARD and told a reader nothing about WHICH PACKAGE THEY WANT. Since mirrors is a verb I wrote into the meta-ontology grammar the same day, that gap was in my definition as much as my sentence. Both ends now name their own package, module system and contents, and the browser half says why it is being retired rather than kept in step. THE COUNTER-EXAMPLE THE OLD NOTE RAISED IS STILL TRUE AND IS NOT THIS CLAIM'S TO CARRY: systemlynx-client's published 3.4.1 predates the connect_error fix by three months, so the parity rule this concept teaches is being violated by the packages themselves right now. That is a release fact waiting on one publish and a deprecation, and the claim is about what an agent is TOLD — which is now true and is in fact true because the violation exists, since the concept's whole job is to warn about exactly this. Proof is a cmd in the fold: it asks the live concept space and prints the mirrors edges from both ends. Proof limit unchanged and stated rather than dressed — the ask runs in process against concepts.cjs, so this rests on a cmd and reads unproved against a contractual kind until the concept verbs have a service front (autobot G-109)." told="systemlynx">
 <cmd>
-cd ~/autobot/electron/agents && node -e '(async()=>{const c=require("./concepts.cjs");const r=await c.ask({question:"is a fix to the SystemLynx client automatically in the browser client too",scope:"project:systemlynx",k:3});for(const h of r.results)console.log(h.id,h.score.toFixed(4));const slx=c.read().filter(x=>x.scope==="project:systemlynx");for(const id of ["node-client","browser-client"]){const m=(slx.find(x=>x.id===id).relations||[]).filter(r=>r.verb==="mirrors");console.log(id,"mirrors ->",m.map(x=>x.to).join(","))}})()'
+cd ~/autobot/electron/agents && node -e '(async()=>{const c=require("./concepts.cjs");const r=await c.ask({question:"is a fix to the SystemLynx client automatically in the browser client too",scope:"project:systemlynx",k:3});for(const h of r.results)console.log(h.id,h.score.toFixed(4));const slx=c.read().filter(x=>x.scope==="project:systemlynx");for(const id of ["node-client","browser-client"]){const m=(slx.find(x=>x.id===id).relations||[]).filter(r=>r.verb==="mirrors");console.log(id,"mirrors ->",m.map(x=>x.to).join(","))}process.exit(0)})().catch(e=>{console.error(e.message);process.exit(1)})'
 </cmd>
 </claim>
 
@@ -611,8 +611,10 @@ three claim statements their own notes already contradicted · two prose tags th
 swallowed three proofs · a partition blamed on chunk size when no concept's `docs=` points into this
 document at all · and `Serves:` trailers naming the objective where the plan commissioned the work.
 
-**THE CLAIMS ARE WALKED, 2026-12-24 LATE: SEVEN OF EIGHT MET, each with its proof inside its own
-fold, one unmet with a measured reason.** Five of them were unmet all day for a single shared cause —
+**THE CLAIMS ARE WALKED, 2026-12-24 LATE: EIGHT OF EIGHT MET, each with its proof inside its own
+fold.** Seven stood by late evening; the eighth closed after a compaction, and closing it meant
+discarding the diagnosis this document had carried for it all day (below). Five of them were unmet
+all day for a single shared cause —
 the concept store held nothing of this project's, and the only route in was a hand-written declare
 into his live registry, which this plan refused to do to make its own document read better. The right
 route opened instead: the concepts went in through **this document's own stanza**, parsed by the same
@@ -622,17 +624,49 @@ fact: a corpus cut before registration existed could never register, and a shell
 clear it, because the skip read a chunk hash that proved only "this file was cut". Fixed, countersigned
 by the filer, and the ontology registered by the ordinary path.
 
-**The one that stays unmet is the most useful thing in this walk.** `c-a-second-client-is-not-a-reload`
-no longer fails because nothing reaches the space — it fails because the WRONG CONCEPT reaches it.
-Asked in the claim's own words, *"how do I get a second independent SystemLynx client"*, the top hit is
-`node-client` at 0.6992 and `concept:client` — which carries the actual answer — is not in the top
-five. Reword to name the mechanism and it comes first at 0.7771. **The cause is my labels:**
-`node-client` is "the Node client" and `browser-client` is "the browser client", both spelling the
-generic word out in prose, while the abstraction is labelled "Client" — so an ordinary question
-converges on the two package concepts. No checker, no pointer walk and no geometry reading could have
-found that; only asking the question the way a stranger would. It is not nudged green by rewording the
-claim to the question that retrieves well, because the claim is written as what an AGENT ASKS, and
-moving it would be putting the target where the arrow landed.
+**The last claim to close was the most useful thing in this walk, and it closed by REFUTING what this
+document said about it.** `c-a-second-client-is-not-a-reload` stopped failing for want of a store
+weeks ago; by late evening it failed because the WRONG CONCEPT answered. Asked in the claim's own
+words, *"how do I get a second independent SystemLynx client"*, the top hit was `node-client` at
+0.6992 and `concept:client` — which carries the actual answer — was not in the top five; reworded to
+name the mechanism it came first at 0.7771. So the knowledge was correct and reachable only by
+somebody who already knew the word, which is the exact condition this ontology exists to remove.
+
+**The diagnosis written here was "the cause is my labels", and it was wrong.** The reasoning was that
+`node-client` is labelled "the Node client" and `browser-client` "the browser client", both spelling
+the generic word out, while the abstraction is labelled "Client" — so an ordinary question converges
+on the two package concepts. It is a tidy story about a mechanism nobody had opened. **The space never
+reads a label at all:** `concepts.cjs:238` is `bodyText = [rec.body, rec.why]`, and the comment above
+it says so in as many words — *"a concept's OWN vector is its body and its why — never its label or
+its id"*. Renaming either package concept would have changed nothing, and the fix this document
+prescribed was half inert. My own store held the measurement that contradicted it, written the same
+day.
+
+**What actually answers it is a field this ontology did not know existed.** `concepts.cjs:244` pushes
+an ALIAS ENTRY VECTOR per alias — each alias embedded as its own short text, resolving to the concept,
+and excluded from every pairwise reading so it cannot manufacture a duplicate-suspect finding. It is
+built for precisely this defect. `concept:client` now carries five, and the natural question returns
+`client 0.7836 **via:alias**` first, with `node-client` unchanged at 0.6992 beneath it; the expert
+question is undisturbed at 0.7761 `via:body`. No body text, no label and no relation changed — 26
+concepts and 60 relations before and after.
+
+**The claim was never nudged to fit.** Its sentence is still what an AGENT ASKS, and the question that
+retrieves well was never substituted for it — the arrow was moved to the target.
+
+**And the grammar does not document the field.** `aliases=` is read by `stanzaOf` at
+`concepts.cjs:804`, through the same `listAttr` that handles `docs=` and `from=`, and embedded at
+`:244` — and it appears nowhere in RFC-085 or the meta-ontology corpus. The engine supports a field
+the published grammar never names, and it is the only mechanism in the model addressing
+findability-by-stranger. No author working from the grammar could know it is there. That is the
+grammar owner's to fix, and it is filed rather than patched from here.
+
+**Two smaller things this cost, both recorded because they were nearly expensive.** I concluded the
+markdown grammar could not express an alias at all, from a grep of `docs.cjs` that returned zero —
+`stanzaOf` is in `concepts.cjs`, and I was one step from filing a false gap on a peer. And the cmd
+proofs in this document **printed their evidence and then never exited**: press one and the terminal
+holds an idle node process, press it twice concurrently and both sit at 0% CPU answering nothing,
+which is what sent me hunting a store defect that did not exist. All five now end in
+`process.exit(0)` and were re-run out of the document itself to prove it.
 
 **And a met claim was INVISIBLE for four commits of this same day.** Correcting the `buapi:G-91` report
 put two quoted phrases inside a `note=`, terminating the attribute early, and
@@ -671,8 +705,21 @@ with their limits stated, because a permanently red proof in a fold reads as a b
 than an honest debt. **The debt is stated, not denied, and it reopens the day the context verbs grow
 a real front — the four blocks are written and probed already.**
 
-**Still open and not in this repo's hands:** the claims-completeness press, the shell restart, and
-`c-the-silent-pairing-is-told` / the four retrieval claims that wait on the store.
+**That list is now closed, and each item closed differently.** The claims-completeness press has
+landed — `verdict="approved"` on the claims block, pressed in the window and recorded here. The
+"shell restart" was never a fix and should not have been written down as one: I told him twice that
+it was, and autobot G-112 established that the hash skip was self-sealing — a fresh process still
+registered nothing. `c-the-silent-pairing-is-told` and the four retrieval claims are met, through the
+document's own stanza rather than anything hand-written into his store.
+
+**One debt survives, unchanged and not this repo's to discharge:** every proof here is a `<cmd>`, and
+`kind="contractual"` owes a `<test/>` or a `<run>`, so all eight read `unproved` however green they
+run. `runProofs` resolves services inside the document's own project and the concept store's only
+front is `Autobot.Test.*` in autobot's registry. SystemLynx is the floor those things are built on —
+standing up a service here that reaches UP into the harness to test the harness is a wrong-way
+dependency, not a missing wrapper. That is autobot's G-109, reported from the consumer side with the
+measurement, and the four `<run>` blocks are written and probed already against the day a real front
+exists.
 
 <commit sha="0adce65"/>
 <commit sha="7bfc35b"/>
