@@ -233,7 +233,7 @@ cd ~/Systemly/SystemLynx && npm run proof-silent-pairing
 `mirrors` relation carrying *"parallel files, not a shared core — a fix in one is not a fix."* Two
 concepts that share a name and an API surface and are genuinely distinct.
 
-<claim label="When an agent meets either of SystemLynx's two Client packages, it is told the other one exists and that they are parallel files with no shared core, so a fix has to be made twice" id="c-a-fix-in-one-client-is-not-a-fix" owner="systemlynx" reviewers="buapp" kind="contractual" state="met" by="systemlynx" at="1798136265523" note="MET, and the blocker that held it was removed legitimately rather than worked around. The old note said marking this green would mean hand-writing his live store to make my own document read better, and refused on that ground — correctly. What changed is that the concepts went in through the DOCUMENT'S OWN STANZA, parsed by the same stanzaOf and written by the same replaceFrom the index pass calls, once autobot's G-112 was fixed. No hand-written declare, no concept invented to satisfy a sentence; the registration the system was designed to do, unblocked. Asked live: 'is a fix to the SystemLynx client automatically in the browser client too' returns browser-client at 0.7506 as the top hit, and the concept it lands on names the other package, its module system and its contents. Both ends carry mirrors edges pointing at each other, which is the one relation this ontology writes in both directions on purpose. AND THE EDGE PROSE WAS FIXED TODAY BEFORE I WOULD SIGN THIS, because reading it as a stranger showed it failed the thing this claim is about: 'parallel files, not a shared core — a fix in one is not a fix' states the HAZARD and told a reader nothing about WHICH PACKAGE THEY WANT. Since mirrors is a verb I wrote into the meta-ontology grammar the same day, that gap was in my definition as much as my sentence. Both ends now name their own package, module system and contents, and the browser half says why it is being retired rather than kept in step. THE COUNTER-EXAMPLE THE OLD NOTE RAISED IS STILL TRUE AND IS NOT THIS CLAIM'S TO CARRY: systemlynx-client's published 3.4.1 predates the connect_error fix by three months, so the parity rule this concept teaches is being violated by the packages themselves right now. That is a release fact waiting on one publish and a deprecation, and the claim is about what an agent is TOLD — which is now true and is in fact true because the violation exists, since the concept's whole job is to warn about exactly this. Proof is a cmd in the fold: it asks the live concept space and prints the mirrors edges from both ends. Proof limit unchanged and stated rather than dressed — the ask runs in process against concepts.cjs, so this rests on a cmd and reads unproved against a contractual kind until the concept verbs have a service front (autobot G-109)." told="systemlynx">
+<claim label="When an agent meets either of SystemLynx's two Client packages, it is told the other one exists and that they are parallel files with no shared core, so a fix has to be made twice" id="c-a-fix-in-one-client-is-not-a-fix" owner="systemlynx" reviewers="buapp" kind="contractual" state="met" by="systemlynx" at="1798145641394" note="MET, and re-stated because the proof's TOP HIT CHANGED under me and a reader pressing it would otherwise read that as rot. This claim is about what an agent is told WHEN IT MEETS EITHER PACKAGE — so the load-bearing half of the proof is the second half, the mirror edges, and those are intact and measured: node-client mirrors -> concept:browser-client and browser-client mirrors -> concept:node-client, each carrying the relationship text that says parallel files, no shared core, a fix in one is not a fix, plus WHICH ONE YOU WANT. The ask at the top of the proof is only how a reader GETS to a package; it was never the thing the claim promises. WHAT CHANGED AND WHY: alias entry vectors were added to the eight majors to close a defect systemview-test measured and reported (see STATUS) — asked by name, seven of eight majors did not return themselves, and `node-client` topped `what is a SystemLynx Service`, `...Client` AND `...App` while the concept asked about was absent from the top four. The aliases fixed all eight to rank 1 at 0.92-0.95. The cost landed here: an alias scores far above any body, so `SystemLynx Client` on concept:client now tops this claim's parity question at 0.8488 where browser-client used to at 0.7506. That is a RANKING shift, not a knowledge loss — concept:client carries has-part edges to both packages naming each one, so the agent is still routed to the pair, and arriving at either package still meets the mirror edge this claim is actually about. I am recording it rather than retuning the aliases until this probe looks the way it used to, because that would be tuning the instrument to the test: the eight-majors defect is real and reported by a peer, and this claim's own contract does not mention ranking. THE GENERAL PROPERTY, MEASURED HERE THE EXPENSIVE WAY AND WORTH MORE THAN EITHER CLAIM: an alias does not nudge a ranking, it DOMINATES one. Matched aliases score 0.92-0.95 against 0.60-0.80 for any body in this ontology, so adding an alias to one concept reorders every question in its vocabulary family. I added bare-noun forms first (`the Client`, `the HttpClient`, `a Service`) and they bled across the whole client family — `http-client` became second on every client question, and MCPServer, the only major that had been PASSING, started failing because I had exempted it from the fix that changed its competitors. Stripped back to qualified names only (`SystemLynx HttpClient`, never `the HttpClient`), which holds all eight and leaves the claim questions standing. An author told merely to use aliases will do what I did first." told="systemlynx">
 <cmd>
 cd ~/Systemly/SystemLynx && npm run proof-mirror-pair
 </cmd>
@@ -710,6 +710,44 @@ proof worse than an indirect one, and the indirection is one readable file in th
 600-character one-liner nobody could audit anyway. It reverts to inline the day G-111's stdin ride
 lands. Each of the six now runs out of the document and exits 0, re-verified from the document's own
 lines rather than from a copy.
+
+**AND THE DEFECT WAS SEVEN-EIGHTHS WIDER THAN THIS CLAIM, WHICH A PEER FOUND AND I DID NOT.**
+systemview-test, countersigning `c-the-framework-is-one-project-world`, reported one ranking oddity in
+passing: asked *"what is a SystemLynx Service"*, the top hit was `node-client` at 0.711 and `service`
+did not make the top three. They called it an oddity and said the claim holds as written, which is
+correct — that claim is about SCOPE, and `node-client` is this project's concept. Measured properly it
+is not an oddity: **seven of the eight majors did not return themselves when asked by name.**
+`node-client` topped *Service*, *Client* AND *App* with the concept asked about absent from the top
+four; *ServerManager* and *HttpClient* were beaten by `browser-client`; *LoadBalancer* lost to
+`tentacle`. Only `MCPServer` passed. That defeats this plan's own stated premise — §1 says every
+reference to SystemLynx from another project resolves to one of these eight — on the most obvious
+question form there is, and no claim here was written to catch it.
+
+**One tidy explanation, and it was wrong.** `node-client`'s body enumerated *Service, App,
+ServerManager and LoadBalancer* in one short paragraph, so the obvious story was that a short
+name-dense body wins every generic question. Narrowing it helped a little and fixed nothing — Service
+0.711 to 0.662, still top. The second story — that a concept's name is invisible unless its body
+spells it — is refuted outright by the data: **`MCPServer`, the only major that passed, names itself
+ZERO times, while `Client`, which failed at rank five, names itself six.** Frequency does not predict
+it. The enumeration still moved out of the body, because the mirror edge already carries it verbatim
+and `relationship=` text is not embedded (`bodyText` is body + why only) — a reader loses nothing and
+the embedder stops seeing it. But that is hygiene, not the fix.
+
+**The fix is aliases, and the cost is that an alias DOMINATES rather than nudges.** All eight majors
+now rank 1 by name, at 0.92-0.95 `via:alias`. The scale is the finding: a matched alias scores
+0.92-0.95 where every body in this ontology scores 0.60-0.80, so adding one to a single concept
+reorders every question in its vocabulary family. Measured the expensive way, in this order: bare-noun
+aliases (`the Client`, `the HttpClient`, `a Service`) bled across the whole client family and put
+`http-client` second on every client question; `MCPServer` — the one major that had been passing —
+**started failing**, because exempting it from a fix that changed all its competitors is itself a
+change; and the parity claim's probe lost its top hit to `concept:client`. Stripped to qualified names
+only (`SystemLynx HttpClient`, never `the HttpClient`): eight of eight majors hold, three of the four
+claim questions hold, and the fourth is recorded in its own claim rather than tuned away.
+
+**Which makes G-116 bigger than it was filed as.** It says the grammar does not list `aliases=`. The
+measurement says the field is load-bearing for name retrieval across a whole ontology AND sharp enough
+to break neighbouring retrieval when used naively — and an author told merely "use aliases" will do
+what I did first. Reported there.
 
 **Two smaller things this cost, both recorded because they were nearly expensive.** I concluded the
 markdown grammar could not express an alias at all, from a grep of `docs.cjs` that returned zero —

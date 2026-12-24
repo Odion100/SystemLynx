@@ -27,7 +27,7 @@ every caller's problem solved again locally.
 <relation verb="has-part" to="concept:mcp-server" relationship="MCPServer serves a running service's own methods as MCP tools, so an agent reaches them as tools rather than as HTTP" />
 </concept>
 
-<concept id="client" label="Client" docs="corpus:systemlynx:docs/API.md#Client" from="systemview-test:RFC-078|buAPI:G-91" aliases="a second independent client|how do I get another client|two clients at once|refresh a stale client surface|reload a client">
+<concept id="client" label="Client" docs="corpus:systemlynx:docs/API.md#Client" from="systemview-test:RFC-078|buAPI:G-91" aliases="a second independent client|how do I get another client|two clients at once|refresh a stale client surface|reload a client|SystemLynx Client">
 Loads a Service by name and hands back every Module, methods and events included. **Two doors look
 alike:** `createClient()` returns a NEW independent Client — its own cache, its own session;
 `forceReload` refreshes a STALE surface on the Client you already have. Reach for a second
@@ -53,7 +53,7 @@ solved it, and the tell is in the caller, which is a different file nobody opens
 <relation verb="applies-to" to="concept:version-coupling" relationship="a Client and the Service it loads must be on matching major versions, and nothing says so when they are not" />
 </concept>
 
-<concept id="service" label="Service" docs="corpus:systemlynx:docs/API.md#Service">
+<concept id="service" label="Service" docs="corpus:systemlynx:docs/API.md#Service" aliases="SystemLynx Service">
 The server half: it hosts Modules, publishes them at `GET /<route>`, and answers a client's
 bootstrap with its own connectionData. `Service.module(name, constructor)` wires a plain object in;
 `Service.startService({ route, port })` binds the port and builds the socket layer.
@@ -75,7 +75,7 @@ inventing a service to hold it is the inverse error that reads as diligence.
 <relation verb="is-a" to="concept:dispatcher" relationship="a Service is an event surface as well as an answering one — it carries on, emit and $emit" />
 </concept>
 
-<concept id="app" label="App" docs="corpus:systemlynx:docs/API.md#App" from="G-104">
+<concept id="app" label="App" docs="corpus:systemlynx:docs/API.md#App" from="G-104" aliases="SystemLynx App">
 A Service with the client attached: one process that both serves its own modules and calls other
 services, which is what most consumers actually want. `App.startService` is `Service.startService`
 plus `useService`/`useModule` reaching outward, and `App.use(plugin)` is how a capability mounts
@@ -93,7 +93,7 @@ hand.
 <relation verb="uses" to="concept:client" relationship="the attached Client is what App.useService and App.useModule reach other services through" />
 </concept>
 
-<concept id="server-manager" label="ServerManager" docs="corpus:systemlynx:docs/API.md#ServerManager">
+<concept id="server-manager" label="ServerManager" docs="corpus:systemlynx:docs/API.md#ServerManager" aliases="SystemLynx ServerManager">
 The HTTP and socket machinery a Service is built on: it creates the express app, mounts the routes, binds
 the port, and builds the socket.io server that `WebSocket` then answers with. A consumer passing
 their own express app — `createApp(myExpressApp)` — is opting out of the middleware the framework
@@ -115,7 +115,7 @@ because a consumer should reach for it.
 <relation verb="has-part" to="concept:parse-methods" relationship="what turns a plain object into the list of addresses to mount" />
 </concept>
 
-<concept id="dispatcher" label="Dispatcher" docs="corpus:systemlynx:docs/API.md#Dispatcher">
+<concept id="dispatcher" label="Dispatcher" docs="corpus:systemlynx:docs/API.md#Dispatcher" aliases="SystemLynx Dispatcher">
 The plain event surface the other abstractions are built on: `on`, `once`, `emit`, `$emit` and
 `$clearEvent`, with no wire of its own. Service, App and a loaded module each carry this surface,
 which is why the same two verbs work whether the listener is in the same process or across a socket.
@@ -136,7 +136,7 @@ on, and so the choice between broadcasting and staying local is a choice somebod
 <relation verb="has-part" to="concept:socket-dispatcher" relationship="the SocketDispatcher is the Client's socket-facing half of this surface; the Dispatcher is the general one" />
 </concept>
 
-<concept id="http-client" label="HttpClient" docs="corpus:systemlynx:docs/API.md#HttpClient" from="G-103">
+<concept id="http-client" label="HttpClient" docs="corpus:systemlynx:docs/API.md#HttpClient" from="G-103" aliases="SystemLynx HttpClient">
 The transport underneath Client: `request` and `upload`, returning `res.data` and nothing else — it
 DISCARDS the response headers, so anything that needs `Set-Cookie` has to call axios or fetch itself,
 which is exactly what `createClient(myHttpClient)` is for.
@@ -167,7 +167,7 @@ collision here, where a reader meets it, rather than left to be re-derived.
 
 </concept>
 
-<concept id="load-balancer" label="LoadBalancer" docs="corpus:systemlynx:docs/API.md#LoadBalancer|corpus:systemlynx:docs/LOADBALANCER.md#Joining the cluster — the `clone` plugin" from="G-31">
+<concept id="load-balancer" label="LoadBalancer" docs="corpus:systemlynx:docs/API.md#LoadBalancer|corpus:systemlynx:docs/LOADBALANCER.md#Joining the cluster — the `clone` plugin" from="G-31" aliases="SystemLynx LoadBalancer">
 Turns many identical instances of a service into one cluster, and does three jobs at once: service
 discovery, connect-time load balancing, and cluster delegation. **Discovery IS the balancing** — a
 client bootstraps by fetching connectionData from a URL, so the LoadBalancer is just "a URL that
@@ -186,7 +186,7 @@ deploy together, split on demand.
 <relation verb="has-part" to="concept:tentacle" relationship="the LoadBalancer's own central module — the shared remote every clone routes to" />
 </concept>
 
-<concept id="mcp-server" label="MCPServer" docs="corpus:systemlynx:docs/API.md#MCPServer">
+<concept id="mcp-server" label="MCPServer" docs="corpus:systemlynx:docs/API.md#MCPServer" aliases="SystemLynx MCPServer">
 Serves a running service's own methods as MCP tools, so an agent reaches them as tools rather than as
 HTTP, and `client.loadMCP` consumes any MCP server from the other side. A service becoming an MCP
 surface is the framework's own feature, not something a consumer builds.
@@ -337,9 +337,8 @@ be told about before it spends a day on it.
 </concept>
 
 <concept id="node-client" label="the Node client" docs="corpus:systemlynx:docs/API.md#Client" from="G-31">
-The `systemlynx` package's own Client — CommonJS, `require("systemlynx")` — which is also the package
-that carries Service, App, ServerManager and LoadBalancer. A consumer running on Node gets the whole
-framework from one install.
+The `systemlynx` package's own Client — CommonJS, `require("systemlynx")`. A Node consumer installs
+this one package and nothing else.
 
 **Why:** named separately from `concept:client` because the two packages version independently, and
 "which Client" is the question a hang or a missing event turns into.
