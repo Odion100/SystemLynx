@@ -194,7 +194,7 @@ stands.
   the write gate, the built set, and the hook ARC-003 now names as unauthored. If hand-rolling
   continues after this ships, the finding is against delivery, not against these concepts.
 
-<approval ask="Approve RFC-096 — SystemLynx's world as the reference ontology, one ontology at `project:systemlynx`?">
+<approval ask="Approve RFC-096 — SystemLynx's world as the reference ontology, one ontology at `project:systemlynx`?" verdict="approved">
 Approving commits to a single ontology at project scope: the whole framework's world in one
 container, the consumer-versus-maintainer distinction carried by DEPTH rather than by a rung on the
 ladder, and `concept:client` carrying the two-doors distinction as the flagship rather than the
