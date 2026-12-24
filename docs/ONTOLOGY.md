@@ -108,6 +108,11 @@ slice 3's work, not a gap in the ontology.
 because a consumer should reach for it.
 
 <relation verb="has-part" to="concept:namespace-addressing" relationship="ServerManager is what turns a module name and a method name into the route that answers them" />
+<relation verb="has-part" to="concept:router" relationship="the chain every request walks to become a method call — ServerManager mounts it per module method" />
+<relation verb="has-part" to="concept:express-server" relationship="the Express app ServerManager builds, or the one a consumer passed in, plus the upload middleware" />
+<relation verb="has-part" to="concept:web-socket-server" relationship="a SECOND http server carrying socket.io, separate from the Express one" />
+<relation verb="has-part" to="concept:socket-emitter" relationship="one emitter per module namespace, which is what module.emit reaches" />
+<relation verb="has-part" to="concept:parse-methods" relationship="what turns a plain object into the list of addresses to mount" />
 </concept>
 
 <concept id="dispatcher" label="Dispatcher">
@@ -170,6 +175,7 @@ deploy together, split on demand.
 
 <relation verb="uses" to="concept:connection-data" relationship="the balancer answers with a clone's connectionData whose serviceUrl points back at the balancer, which is what makes reconnect fail over for free" />
 <relation verb="applies-to" to="concept:service" relationship="any Service joins a cluster with one App.use(LoadBalancer.clone({url, serviceId}))" />
+<relation verb="has-part" to="concept:tentacle" relationship="the LoadBalancer's own central module — the shared remote every clone routes to" />
 </concept>
 
 <concept id="mcp-server" label="MCPServer" docs="corpus:systemlynx:docs/API.md#MCPServer">
@@ -357,6 +363,102 @@ be TOLD, rather than something learned from a transport crash that names nothing
 word as reserved — the contract was enforced in `extractFilesFromArguments` and documented nowhere,
 which is how it cost a peer a debugging session. Slice 3 owes it a home; until then this concept is
 the only statement of it.
+</concept>
+
+<concept id="router" label="the Router chain">
+Six stages, in order, and every request walks all of them: a tagging step that puts `module_name`,
+`fn` and a COPY of the Module on `req` → `parseRequest` → the module's `before` chain →
+`handleRequest` → the module's `after` chain → `sendResponseMiddleware`. `handleRequest` is where the
+method is finally called, applied against `{ ...Module, req, res }` — which is why a method's `this`
+is a spread copy and why `this.req` exists over RPC and not in process.
+
+A thrown error and a rejected promise land in the same `sendError`, which both answers the caller and
+`$emit`s a local-only `error` event on the module. The response always carries `SystemLynxService:
+true`, and that marker is what lets a Client tell a real answer from a stranger on the port.
+
+**Why:** so "a method is just a function" survives all the way to the wire — nothing in a module is a
+handler, and the chain is what makes that true rather than aspirational.
+
+**No `docs=`, and it is the sharpest example of the debt slice 3 owes.** The chain is documented
+nowhere. `docs/API.md#Middleware` documents two of these six stages and would resolve perfectly
+while saying nothing about the other four — a pointer that opens the wrong chapter is worse than
+none, which this plan measures elsewhere.
+
+<relation verb="uses" to="concept:middleware" relationship="the before and after chains are two of the six stages, and a module declares them per method" />
+<relation verb="applies-to" to="concept:reserved-argument-names" relationship="this is the SERVER end of that contract — parseRequest swaps the __file__ and __files__ markers back for multer's objects, so the two ends have to agree or an upload arrives as a literal string" />
+</concept>
+
+<concept id="express-server" label="the Express server">
+The Express app ServerManager builds — or the one a consumer handed to `startService({ server })` —
+carrying the multer upload middleware and a `temp` folder that is ensured at require time and
+cleared on start. Uploads land on the host's disk before a method ever sees them.
+
+**Why:** so a consumer can bring their own server and keep their own routes, which is the whole
+reason the framework mounts onto one rather than owning the process.
+
+**No `docs=`.** `docs/API.md#Service.server` documents the HANDLE a consumer reads back, not the
+server the framework builds or what it mounts onto it; the CORS consequence of passing your own is
+its own chapter and is reached from `startService`.
+</concept>
+
+<concept id="web-socket-server" label="the WebSocket server">
+A SECOND `http.Server`, built over its own bare Express app, carrying socket.io at a configured
+`path` with `cors.origin: "*"`. It is not the Express server above — the two listen independently,
+which is why `Service.server` and `Service.WebSocket` are different handles onto different things.
+
+**Why:** named because "the server" is ambiguous in this framework in a way that costs a consumer an
+afternoon — and because `ServerManager.WebSocket` does not exist until `startService` builds it,
+which is exactly the trap G-104 was filed for.
+
+<relation verb="uses" to="concept:socket-emitter" relationship="every module namespace is a socket.io namespace carved off this one server" />
+</concept>
+
+<concept id="socket-emitter" label="the SocketEmitter">
+One per module, built on a Dispatcher, owning the socket.io namespace at `/{namespace}`. It joins and
+leaves ROOMS on `subscribe`/`unsubscribe` from the client, and it splits the verb in two: `$emit` is
+the original local emit, `emit` is replaced with one that sends `{ id, data, type: "WebSocket" }` to
+the room of that name.
+
+**Why:** so `module.emit` crosses the wire and `module.$emit` does not, which is the distinction the
+built-in `error` event depends on — a failure is announced to server-side observers without being
+broadcast to every connected client.
+
+**No `docs=`.** `docs/API.md#module.emit(eventName, data)` documents the consumer-facing verb; the
+`$emit`/`emit` substitution that makes it work is described in no chapter.
+
+<relation verb="uses" to="concept:dispatcher" relationship="it IS a Dispatcher with emit replaced — the local event surface is inherited rather than reimplemented" />
+</concept>
+
+<concept id="parse-methods" label="parseMethods">
+Reads a module object's own enumerable function properties, drops anything named in
+`reserved_methods`, and returns `{ method, fn }` for each — `post` for everything unless `useREST` is
+on and the name is one of `get`, `put`, `post`, `delete`, `options`, in which case the NAME decides
+the verb.
+
+**Why:** so what is published is derived from the object rather than declared twice, and a method
+added to a module is addressable without anything being registered by hand.
+
+**No `docs=`.** The REST opt-in and the reserved-methods list are both consequences a consumer meets,
+and neither has a chapter.
+
+<relation verb="uses" to="concept:namespace-addressing" relationship="its output IS the address list — one entry per method the service will answer at" />
+</concept>
+
+<concept id="tentacle" label="the Tentacle" docs="corpus:systemlynx:docs/API.md#LoadBalancer.Tentacle">
+The LoadBalancer's own central module and the shared remote every clone reaches through its local
+`this.clone` handle. It keys services by `serviceId` rather than by url, and on a load COMPOSES the
+union of modules across every member — each module entry carrying its own resolved location — so a
+client gets one logical service whose modules may physically live in several places.
+
+It also carries the cluster's coordination primitives: `delegate` (run a task exactly once, keys
+remembered for 60s), `broadcast`, and `elect` (a leader lease of 15s that holders renew by
+re-electing). Routing policy is `round-robin` or `least-load`, and a location that stops
+heartbeating for 30s is evicted.
+
+**Why:** so cloning is a plugin rather than a deployment topology — a member joins by naming its
+`serviceId` and the composition is somebody else's problem.
+
+<relation verb="uses" to="concept:connection-data" relationship="the union it composes IS a connectionData document, which is why a client pointed at the balancer bootstraps exactly as it would against one service" />
 </concept>
 
 </ontology>
