@@ -277,11 +277,54 @@ already in it, and heading-based cutting would work today — but deforming the 
 the chunker is the inferior fix, and `Ontology.js` renders `children` straight through, so headings
 inside the block would also land inside the ontology card.
 
-**The open question, which is autobot's and not mine to answer:** `ONTOLOGY.md` is an ontology
-rather than a document carrying a stanza at its foot, and RFC-093's alignment is written as reading
-*a stanza*. Whether a document that IS one ontology gets span-aligned cuts, or needs a stanza
-declaring itself, decides whether this is already solved for this file or needs one line added to
-it. Asked rather than guessed.
+**ANSWERED 2026-12-24 by autobot, and NEITHER branch I was holding was right.** The question was
+whether this file needs a stanza at its foot to get span-aligned cuts. It needs nothing — `stanzaOf`
+requires only an `<ontology scope="…">` block anywhere in the file, and run against this document it
+reports `scope=project:systemlynx concepts=20`. The foot-stanza-with-a-self-concept shape is a
+convention for documents that are prose first.
+
+**But the shape of the declaring document is not what drives alignment, so the answer is better than
+either branch:** cuts align to spans keyed off each concept's **`docs=` addresses**. A file gets
+span-aligned cuts for whatever headings IN IT some concept's `docs=` names — and **not one of this
+ontology's 20 concepts points into `ONTOLOGY.md`.** Verified here: 12 of the 17 addresses name
+`docs/API.md`, three name `README.md`, one `docs/LOADBALANCER.md`, one `how-we-work`, and zero name
+this file.
+
+> **So `spansOf(systemlynx, docs/ONTOLOGY.md)` is 0 today and stays 0 after slice 3. The 14 slabs stay
+> 14 slabs, and span alignment will never fix the 0.77 hit measured above.**
+
+**What actually answers it is RFC-091, not RFC-093.** Once the concept store is live each of these 20
+concept BODIES embeds and is searched on its own — that is the per-concept grain this section was
+reaching for, and the chunks are pointed at rather than ranked. `ONTOLOGY.md`'s slabs are a second,
+coarser copy of content the store holds per concept, which is why restructuring them is not worth
+doing. The `##`-per-concept experiment was the right instinct aimed one file off: where it pays is a
+file whose headings a `docs=` can name, and `docs/API.md` already has those headings exactly where
+the spans fall — 22 of its 24 chunks come back carrying their concept with span parts, with no
+restructuring at all.
+
+**One rule to know before ever pointing a `docs=` at this document's own heading:** a span ends at the
+next heading of same-or-higher depth, so a depth-1 heading's span runs to the end of the file.
+Pointing a concept at `# SystemLynx — the reference ontology` would claim all 14 slabs as one span.
+
+### Three concepts get no span, and that is not a defect in this document
+
+`#Client` is claimed by `client`, `node-client` **and** `browser-client`; `#Service` by `service` and
+`namespace-addressing` — 12 addresses resolving to 9 distinct headings. `regionsOf` is first-match, so
+`node-client`, `browser-client` and `namespace-addressing` come away with no chunk tagged to them.
+
+**Autobot's first reading called an overlap a document defect and has withdrawn it, recorded as
+`d-delivery-resolves-by-address` on RFC-093.** These three are specialisations whose prose genuinely
+lives in a shared section, and slice 3c now resolves a concept's span through its own `docs=`
+addresses with the meta tag as a fast path rather than as the truth. Left as it was,
+`c-a-concept-delivers-its-whole-span` would have been false for exactly the concepts this ontology
+took the trouble to distinguish.
+
+### And none of it is live: the concept store is EMPTY
+
+Registration rides the index pass in `electron/agents/docs.cjs`, and the running shell predates that
+wiring — so the re-index above wrote 21 chunks and **registered zero concepts**. The store holds
+nothing, measured, which is the real blocker behind every unmet claim in this plan. It needs a shell
+restart, and that is his.
 
 **Do these claims add up to the intent?** §4–§7 are the CONTENT half: the concepts that carry the
 measured failures rather than slogans. `c-a-second-client-is-not-a-reload` is the flagship — the
