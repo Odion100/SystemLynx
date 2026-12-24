@@ -639,6 +639,35 @@ this class of break**: it matches openers against closers, and a tag with a trun
 looks well formed. Only `parse()` plus `lostBlocks()` catch it. Fixed, and every `note=` in this
 document and both gap documents audited for the same thing.
 
+**THE PROOFS ARE CMDS AND THAT LEAVES EVERY MET CLAIM HERE `unproved`. I TRIED TO FIX IT PROPERLY AND
+FOUND OUT WHY IT CANNOT BE FIXED FROM THIS REPO.** Four of these claims were reported as *marked met
+with no proof embedded*, which is correct: `kind="contractual"` owes a `<test/>` or a `<run>`, and a
+`<cmd>` satisfies neither. Every note here already said *"rests on a cmd and reads unproved against a
+contractual kind"* — and saying it is not discharging it. Reclassifying to `behavioural`, which a cmd
+does satisfy, was not available: the kinds came from a blind pass, and changing a pressed claim's kind
+at proof time is the quiet downgrade the strict default exists to prevent.
+
+**So the specs were written.** Every door probed first — `conceptsReset`, `gateSeedLoad`,
+`conceptsInScope`, `conceptsAt`, `conceptsExists` on a hit AND a miss, `conceptsAsk` — nothing
+asserted from belief. Four `<run>` blocks authored into the folds, parse clean, `blocks-testify` 0
+dropped across 420 documents, zero `<` in any body. **Then they were run, and all four failed on every
+step: `this run holds no connection for service "Autobot"`.**
+
+**`runProofs` resolves services inside the DOCUMENT'S OWN project, and the concept store's only
+service front is `Autobot.Test.*` in autobot's registry.** SystemLynx is a framework: it hosts no
+service of its own, and its two registered manifests are stale September demo fixtures. So this is
+autobot's G-109 seen from a consumer's side, and it is a larger fact than that gap currently states —
+**the twin is not merely test-only, it is PROJECT-LOCAL, which makes every claim any consumer writes
+about the concept store structurally un-spec'able.** Reported there with the measurement.
+
+Three things deliberately NOT done, each of which would have produced a green that proved nothing:
+`connect(url)` registers under the service's own project and does not bridge · standing up a service
+here to front another project's in-process code is the inverse error `how-we-work/systemlynx.md`
+names by name · hand-writing a manifest entry would be fabricating a registration. The cmds stay,
+with their limits stated, because a permanently red proof in a fold reads as a broken claim rather
+than an honest debt. **The debt is stated, not denied, and it reopens the day the context verbs grow
+a real front — the four blocks are written and probed already.**
+
 **Still open and not in this repo's hands:** the claims-completeness press, the shell restart, and
 `c-the-silent-pairing-is-told` / the four retrieval claims that wait on the store.
 
