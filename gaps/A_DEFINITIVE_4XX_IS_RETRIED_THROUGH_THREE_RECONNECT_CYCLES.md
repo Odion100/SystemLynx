@@ -132,6 +132,14 @@ to ride out a flapping upstream — and it is not written as a claim, so nobody 
 contract as having checked it. If it bites, the narrower rule is to keep retrying 502/503/504 only,
 and that is a follow-up rather than something smuggled in here.
 
+**ANSWERED by buAPI, 2026-12-24 — keep the broad rule, no follow-up owed.** They checked what leans
+on transport retry and found nothing designed around it. Where a flapping upstream actually shows up
+there is cross-service hops inside cascades (deleteAccount's Media/Networking legs, measured during a
+registry-drop incident), and those paths WANT a fast definitive error: `sweepUnverified` records
+per-candidate failures honestly, so three silent reconnect cycles before the error surfaces is worse
+for them than an immediate 502. Recorded here so nobody re-litigates it from the design's own
+caution.
+
 <claim label="When a service answers a call or an upload with a definitive refusal, the caller receives that refusal without the client reconnecting first — even when the refusal carries no body" id="c-an-answer-is-not-retried" kind="contractual">
 Owed by systemlynx, and it lands in both clients. The absence as it stands: `ErrorHandler` rejects
 immediately only on `err.SystemLynxService`, and `HttpClient`'s catch throws the bare axios error
