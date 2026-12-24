@@ -94,8 +94,22 @@ export default function ServiceRequestHandler(
       }
     };
 
+    // G-103 — RETRY ON SILENCE, NEVER ON AN ANSWER. A refusal that ARRIVED must reach the caller
+    // as it is; only a call that got nothing back is worth reconnecting for. Three things count as
+    // arrival, and the third is the one with no better option:
+    //   · `SystemLynxService` — a service's own marker, when it survived the trip;
+    //   · `SystemLynxResponded` — HttpClient's non-enumerable record that a response WAS received,
+    //     which is what covers an empty body and a marker a proxy mangled on the way back;
+    //   · a PRIMITIVE — a non-object can only have come from `error.response.data`, and that exists
+    //     solely when a response arrived. There is nowhere to hang a flag on a string, so the shape
+    //     IS the signal.
+    const answered = (err) =>
+      err === null || typeof err !== "object"
+        ? true
+        : !!(err.SystemLynxService || err.SystemLynxResponded);
+
     const ErrorHandler = (err, errCount, cb) => {
-      if (err.SystemLynxService) {
+      if (answered(err)) {
         cb(err);
       } else if (errCount <= 3) {
         errCount++;

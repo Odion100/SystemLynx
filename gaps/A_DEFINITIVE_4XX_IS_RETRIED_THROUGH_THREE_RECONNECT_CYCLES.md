@@ -1,6 +1,6 @@
 # A definitive 4xx is retried through three reconnect cycles before the caller hears it
 
-<gap id="G-103" by="buAPI" title="A definitive 4xx is retried through three reconnect cycles before the caller hears it" subscribe="buAPI|BUApp" accepted="2026-12-24" told="buAPI|BUApp" note="ACCEPTED by systemlynx 2026-12-24 — confirmed in BOTH clients, byte-identical ErrorHandler, and the design point is taken over the marker hunt. The marker is not merely droppable in transit: HttpClient throws away the one fact that distinguishes a connectivity failure from an answer. Its catch does `if (!error.response) throw error` and `if (!error.response.data) throw error` — two different situations collapsed into the same bare throw — so by the time ErrorHandler sees it there is no way to ask whether a response arrived. A 4xx with an EMPTY BODY therefore gets three reconnects with no React Native, no proxy and no parse weirdness involved: that is a guaranteed reproduction from this repo alone, which the filing did not have. Design written into the document: preserve arrival through the throw and gate the retry on it, which makes the marker a formality rather than a single point of failure — the filer's own half 2, adopted. Lands twice."/>
+<gap id="G-103" by="buAPI" title="A definitive 4xx is retried through three reconnect cycles before the caller hears it" subscribe="buAPI|BUApp" accepted="2026-12-24" resolved="2026-12-24" told="buAPI|BUApp" note="ACCEPTED by systemlynx 2026-12-24 — confirmed in BOTH clients, byte-identical ErrorHandler, and the design point is taken over the marker hunt. The marker is not merely droppable in transit: HttpClient throws away the one fact that distinguishes a connectivity failure from an answer. Its catch does `if (!error.response) throw error` and `if (!error.response.data) throw error` — two different situations collapsed into the same bare throw — so by the time ErrorHandler sees it there is no way to ask whether a response arrived. A 4xx with an EMPTY BODY therefore gets three reconnects with no React Native, no proxy and no parse weirdness involved: that is a guaranteed reproduction from this repo alone, which the filing did not have. Design written into the document: preserve arrival through the throw and gate the retry on it, which makes the marker a formality rather than a single point of failure — the filer's own half 2, adopted. Lands twice."/>
 
 **Measured 2026-12-22, on BUApp's device walk of RFC-45's gate claim.** `Profiles.Users.signIn`
 answered an expired-window unverified user with its designed 403 (verify-required, no session) in
@@ -140,15 +140,46 @@ per-candidate failures honestly, so three silent reconnect cycles before the err
 for them than an immediate 502. Recorded here so nobody re-litigates it from the design's own
 caution.
 
-<claim label="When a service answers a call or an upload with a definitive refusal, the caller receives that refusal without the client reconnecting first — even when the refusal carries no body" id="c-an-answer-is-not-retried" kind="contractual">
+<claim label="When a service answers a call or an upload with a definitive refusal, the caller receives that refusal without the client reconnecting first — even when the refusal carries no body" id="c-an-answer-is-not-retried" kind="contractual" state="met" by="systemlynx" at="1798114426506" note="Landed in BOTH packages — a fix in one is not a fix. HttpClient now preserves ARRIVAL through the throw (a non-enumerable SystemLynxResponded on whatever is thrown once error.response exists) and ErrorHandler gates the retry on arrival rather than on a marker that lives on the body, which an empty body has nowhere to carry. Three things count as arrival: the service's own marker when it survived the trip; SystemLynxResponded, which covers an empty body and a marker a proxy mangled; and a PRIMITIVE thrown value, since a non-object can only have come from error.response.data and there is nowhere to hang a flag on a string. A THIRD unmarked arrival path turned up while building and is closed too — `if (res.status >= 400) throw res.data` inside the try lands in the same catch where isAxiosError is false and was rethrown unmarked; reachable only when a caller widens validateStatus, but the same bug. Locked by systemlynx/Client/tests/answerIsNotRetried.test.js, and THE ASSERTION IS A COUNT OF SERVER-SIDE INVOCATIONS on purpose: a retry re-sends the request so the method runs again, and a test asserting only that the caller got a 403 passes against the broken code because the caller did get it, three reconnects later. Measured against the pre-fix gate: 5 invocations for the call and 5 for the upload. With the fix: 1 each. Covers the upload door as this claim names, which carried the identical catch. npm run gate green at 25 suites / 207 jest / browser client 8/8, including its own SystemLynxService reconnect-contract case.">
 Owed by systemlynx, and it lands in both clients. The absence as it stands: `ErrorHandler` rejects
 immediately only on `err.SystemLynxService`, and `HttpClient`'s catch throws the bare axios error
 whenever `error.response.data` is falsy — so a 4xx with an empty body is indistinguishable from a
 service being down and pays three reconnect cycles before the caller hears it.
+
+**Closed 2026-12-24, in both packages.** `HttpClient` now preserves ARRIVAL through the throw — a
+non-enumerable `SystemLynxResponded` on whatever is thrown once `error.response` exists — and
+`ErrorHandler` gates the retry on arrival instead of on a marker that lives on the body. Three things
+count as arrival: the service's own marker when it survived the trip, `SystemLynxResponded` for an
+empty body or a marker a proxy mangled, and a PRIMITIVE thrown value, which can only have come from
+`error.response.data` and has nowhere to carry a flag.
+
+**A third unmarked arrival path turned up while building it, and is closed too:** `if (res.status >=
+400) throw res.data` inside the `try` lands in the same catch, where `isAxiosError` is false, and was
+rethrown unmarked. Reachable only when a caller widens `validateStatus`, but it was the same bug.
+
+**The assertion is a COUNT OF SERVER-SIDE INVOCATIONS**, deliberately — a retry re-sends the request,
+so the method runs again. A test asserting only that the caller got a 403 passes against the broken
+code, because the caller did get it, three reconnects later. Measured against the pre-fix gate: **5**
+invocations for the call and **5** for the upload. With the fix: **1** each.
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/answerIsNotRetried.test.js --forceExit
+</cmd>
 </claim>
 
-<claim label="When a call cannot reach a service at all — the connection refused, the socket erroring — the client still reconnects and retries, and the caller ends up with a rejection rather than a hang" id="c-a-silence-is-still-retried" kind="contractual">
+<claim label="When a call cannot reach a service at all — the connection refused, the socket erroring — the client still reconnects and retries, and the caller ends up with a rejection rather than a hang" id="c-a-silence-is-still-retried" kind="contractual" state="met" by="systemlynx" at="1798114435934" note="Held, and held deliberately rather than incidentally. `error.response` ABSENT is the one case the retry was always right about, so it is thrown UNMARKED and still reconnects — the fix narrows what counts as a refusal and does not touch what counts as silence. The guard runs on its own service and its own port rather than sharing the refusal fixture, and that distinction was earned by measurement rather than taste: sharing it, this case inherited the broken code's retry storm and read RED against the pre-fix gate for a reason that had nothing to do with silence, which would have made the guard's verdict meaningless in the one direction it exists to measure. Run on its own it passes BEFORE and AFTER the fix — exactly what a guard against over-fixing should do, since the cheap way to satisfy the companion claim is to stop retrying altogether and trade a slow refusal for a brittle client. The assertion is that the call ENDS: rejected, not NEVER SETTLED and not resolved, against a service that went away mid-life. npm run gate green at 25 suites / 207 jest / browser client 8/8.">
 Owed by systemlynx. The companion to the claim above, written because the cheap way to satisfy that
 one is to stop retrying altogether — which would trade a slow refusal for a brittle client. A call
 that gets no response must still reconnect and retry as it does today.
+
+**Held 2026-12-24.** `error.response` ABSENT is the one case the retry was always right about, and it
+is thrown unmarked so it still reconnects. The guard runs on its own service and its own port rather
+than sharing the fixture above — a guard whose verdict can be produced by something other than the
+thing it guards is worth nothing, and this one proved it: sharing the fixture, it inherited the
+broken code's retry storm and read red for a reason that had nothing to do with silence. Read on its
+own it passes BEFORE and AFTER the fix, which is exactly what a guard against over-fixing should do.
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/answerIsNotRetried.test.js --forceExit -t "STILL reconnects"
+</cmd>
 </claim>
