@@ -324,6 +324,7 @@ version problem.
 be told about before it spends a day on it.
 
 <relation verb="applies-to" to="concept:client" relationship="a Client on the wrong major connects and hears nothing" />
+<relation verb="applies-to" to="concept:socket-dispatcher" relationship="this is WHERE the silence lives. The v2 change is the named-event-and-room protocol, and the SocketDispatcher is its client half — it emits `subscribe` with an event name and joins the room the SocketEmitter publishes to. A mismatched pair still CONNECTS, because nothing about the handshake changed; only the room protocol did, so there is no error to catch and the first symptom is an event that never arrives" />
 <relation verb="applies-to" to="concept:service" relationship="the Service is the other half of the pair, and it reports nothing either" />
 </concept>
 
@@ -336,7 +337,7 @@ framework from one install.
 "which Client" is the question a hang or a missing event turns into.
 
 <relation verb="is-a" to="concept:client" relationship="it IS the Client concept, in the Node package" />
-<relation verb="mirrors" to="concept:browser-client" relationship="parallel files, not a shared core — a fix in one is not a fix" />
+<relation verb="mirrors" to="concept:browser-client" relationship="parallel files, not a shared core — a fix in one is not a fix. WHICH ONE YOU WANT: this is `systemlynx`, CommonJS, and it carries the whole framework — Service, App, ServerManager, LoadBalancer — so a Node consumer installs this and nothing else. The twin carries the consuming half only" />
 </concept>
 
 <concept id="browser-client" label="the browser client" docs="corpus:systemlynx:docs/API.md#Client" from="G-32">
@@ -348,7 +349,7 @@ ServerManager in it, which is why a fix to any of those has no browser half to k
 fix's commit cannot tell from the source tree whether the half they install has it.
 
 <relation verb="is-a" to="concept:client" relationship="it IS the Client concept, in the browser package" />
-<relation verb="mirrors" to="concept:node-client" relationship="parallel files, not a shared core — a fix in one is not a fix" />
+<relation verb="mirrors" to="concept:node-client" relationship="parallel files, not a shared core — a fix in one is not a fix. WHICH ONE YOU WANT: this is `systemlynx-client`, ESM, and it exports Client, HttpClient and Dispatcher ONLY — no Service, no App, no ServerManager. The twin is the whole framework, and in a browser the `systemlynx` package resolves to the same client code through its `browser` field, which is why this package is being retired rather than kept in step" />
 </concept>
 
 <concept id="reserved-argument-names" label="reserved argument names" docs="corpus:systemlynx:docs/API.md#Reserved argument names — `file` and `files`">
