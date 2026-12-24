@@ -157,6 +157,14 @@ service, or hand-rolls a request when the Client was the answer. The declared ed
 
 **Why:** so a consumer with an unusual transport has a seam to use instead of a reason to leave the
 framework.
+
+**Not one of the two client PACKAGES.** `-client` here names the TRANSPORT underneath Client — the
+seam a consumer replaces with `createClient(myHttpClient)` — not a thing anybody installs. It shares
+its name-ending with `node-client` and `browser-client`, which are the two published packages, and
+nothing else; the pair that genuinely confuses is `client` / `http-client`, which §7 declares.
+Flagged by autobot's convergence reading as a same-head pair with both packages and ruled a spurious
+collision here, where a reader meets it, rather than left to be re-derived.
+
 </concept>
 
 <concept id="load-balancer" label="LoadBalancer" docs="corpus:systemlynx:docs/API.md#LoadBalancer|corpus:systemlynx:docs/LOADBALANCER.md#Joining the cluster — the `clone` plugin" from="G-31">
