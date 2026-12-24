@@ -558,7 +558,7 @@ reading is the thing I got wrong) and on the pointer claim; `buapi` on the two-d
 G-91 is theirs and the hour was theirs; `buapp` on the mirror-pair claim, because they are the browser
 consumer the parity rule protects.
 
-<approval ask="Is this the complete list of claims for RFC-096?">
+<approval ask="Is this the complete list of claims for RFC-096?" verdict="approved">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
