@@ -234,7 +234,7 @@ A `ServerModule` is the object returned by `Service.module()`. It is also the va
 
 ---
 
-### module.on(eventName, callback [, options])
+### module.on(eventName, callback [, options]) (ServerModule)
 
 Listens for a WebSocket event emitted to this module's namespace. Returns an unsubscribe function.
 
@@ -254,13 +254,13 @@ const Users = Service.module("Users", function () {
 
 ---
 
-### module.once(eventName, callback [, options])
+### module.once(eventName, callback [, options]) (ServerModule)
 
 Same as `on`, but the listener is automatically removed after firing once. Returns an unsubscribe function.
 
 ---
 
-### module.emit(eventName, data)
+### module.emit(eventName, data) (ServerModule)
 
 Emits a WebSocket event to all connected clients listening on this module.
 
@@ -306,7 +306,7 @@ A plugin can subscribe across every module via [`App.getModules()`](#appgetmodul
 
 ---
 
-### module.$clearEvent(eventName [, fn])
+### module.$clearEvent(eventName [, fn]) (ServerModule)
 
 Removes event listeners. If a function is provided, removes only the listener matching that function's name. If no function is provided, removes all listeners for that event.
 
@@ -317,7 +317,7 @@ module.$clearEvent("order_created", myHandler); // remove by name
 
 ---
 
-### module.destroy()
+### module.destroy() (ServerModule)
 
 Removes all event listeners on this module.
 
@@ -862,7 +862,7 @@ const result = await Storage.save({
 
 ---
 
-### module.on(eventName, callback [, options])
+### module.on(eventName, callback [, options]) (ClientModule)
 
 Listens for WebSocket events emitted by the server-side module. Returns an unsubscribe function — useful for React `useEffect` cleanup.
 
@@ -900,25 +900,25 @@ useEffect(() => {
 
 ---
 
-### module.once(eventName, callback [, options])
+### module.once(eventName, callback [, options]) (ClientModule)
 
 Same as `on`, but fires only once then removes itself automatically. Returns an unsubscribe function.
 
 ---
 
-### module.emit(eventName, data)
+### module.emit(eventName, data) (ClientModule)
 
 Emits a WebSocket event to the server-side module's namespace.
 
 ---
 
-### module.$clearEvent(eventName [, fn])
+### module.$clearEvent(eventName [, fn]) (ClientModule)
 
 Removes listeners. Without a function argument, removes all listeners for that event.
 
 ---
 
-### module.destroy()
+### module.destroy() (ClientModule)
 
 Removes all listeners on this module.
 
