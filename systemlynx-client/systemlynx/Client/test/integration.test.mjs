@@ -11,6 +11,7 @@
 //   (or, from inside systemlynx-client/:  npm test  — once wired)
 
 import assert from "node:assert/strict";
+import http from "node:http";
 import systemlynx from "../../../../index.js"; // the CJS parent — spins up a real service
 import { createClient, createHttpClient } from "../../../index.mjs"; // the ESM client under test
 
@@ -198,6 +199,69 @@ async function main() {
     await new Promise((r) => core.close(r));
     await new Promise((r) => reprice.close(r));
   });
+
+  // --- G-31: A SOCKET THAT CANNOT CONNECT MUST SETTLE, in the BROWSER client too ---
+  //
+  // The gap's claim names three sites — this client's `loadService`, the Node client's, and the
+  // balancer's clone join. The other two have carried locks since the fix landed; this one had the
+  // fix and no test, which is the same "a fix in one is not a fix" failure one level up, in the
+  // suite instead of the source.
+  //
+  // Discovery answers correctly and points the socket at a port with nothing behind it. That needs
+  // no self-signed cert, which is the part that makes it ordinary — it is what any deploy looks
+  // like for the seconds between the HTTP layer answering and the socket layer being ready.
+  //
+  // THE DEADLINE IS THE ASSERTION, and it is ours rather than the script's: with nothing racing the
+  // promise, a regression here does not fail — it HANGS, and a hung script reads as stuck CI rather
+  // than as this defect. Three seconds, so the failure prints NEVER SETTLED.
+  const DEADLINE = 3000;
+  const settled = (p) =>
+    Promise.race([
+      p.then(() => "resolved").catch(() => "rejected"),
+      new Promise((r) => setTimeout(() => r("NEVER SETTLED"), DEADLINE)),
+    ]);
+
+  const discoveryPort = 8735;
+  const deadSocketPort = 8736; // nothing ever listens here
+  const deadUrl = `http://localhost:${discoveryPort}/dead`;
+  const deadService = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify({
+        SystemLynxService: true,
+        serviceUrl: deadUrl,
+        host: "localhost",
+        port: deadSocketPort,
+        route: "dead",
+        namespace: `ws://localhost:${deadSocketPort}/dead`,
+        socketPath: "/dead/socket.io",
+        modules: [
+          {
+            name: "M",
+            route: "/dead/M",
+            namespace: `ws://localhost:${deadSocketPort}/dead/M`,
+            methods: [{ fn: "ping", method: "post" }],
+          },
+        ],
+      })
+    );
+  });
+  await new Promise((r) => deadService.listen(discoveryPort, r));
+
+  await test("loadService rejects instead of hanging when the socket never connects (G-31)", async () => {
+    assert.equal(await settled(createClient().loadService(deadUrl)), "rejected");
+  });
+
+  await test("a failed load leaves nothing cached that a later caller resolves against (G-31)", async () => {
+    const client = createClient();
+    assert.equal(await settled(client.loadService(deadUrl)), "rejected");
+    // The dead handle was the expensive half: a hang shows a spinner, but a cached handle that
+    // RESOLVES shows success to every later caller, forever, with nothing in the UI able to tell.
+    assert.deepEqual(Object.keys(client.cachedServices), []);
+    assert.equal(await settled(client.loadService(deadUrl)), "rejected");
+  });
+
+  await new Promise((r) => deadService.close(r));
 
   // --- teardown so the script exits cleanly ---
   if (service.disconnect) service.disconnect();
