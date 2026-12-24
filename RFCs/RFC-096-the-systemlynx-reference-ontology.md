@@ -279,7 +279,7 @@ inside the block would also land inside the ontology card.
 
 **ANSWERED 2026-12-24 by autobot, and NEITHER branch I was holding was right.** The question was
 whether this file needs a stanza at its foot to get span-aligned cuts. It needs nothing — `stanzaOf`
-requires only an `<ontology scope="…">` block anywhere in the file, and run against this document it
+requires only an `ontology` block carrying a valid `scope=`, anywhere in the file, and run against it
 reports `scope=project:systemlynx concepts=20`. The foot-stanza-with-a-self-concept shape is a
 convention for documents that are prose first.
 
