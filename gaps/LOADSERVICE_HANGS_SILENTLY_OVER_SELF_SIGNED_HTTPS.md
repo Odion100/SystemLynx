@@ -129,20 +129,75 @@ Filed with no `::claim`, so it closed on prose and a sha. The outcome sentence i
 same report: *"if the fix can make it fail loudly rather than merely work, that is worth more to
 every consumer than the connection succeeding."*
 
-<claim label="A socket that cannot connect settles — it never hangs" id="c-connect-settles" kind="contractual">
+<claim label="A socket that cannot connect settles — it never hangs" id="c-connect-settles" kind="contractual" state="met" by="systemlynx" at="1798121432160" note="All THREE sites the claim names now settle and all three are locked, which is the part that was not true until today. Node loadService: systemlynx/Client/tests/connectSettles.test.js. Balancer clone join: systemlynx/LoadBalancer/tests/cloneJoinSettles.test.js. Browser loadService: it had the fix and NO TEST — the same 'a fix in one is not a fix' failure one level up, in the suite instead of the source — and is now locked by two checks in systemlynx-client/systemlynx/Client/test/integration.test.mjs (501b00d). Every one of them carries its OWN deadline under the runner's, because before the fix there is no failure to assert on: the promise never settles, so a check without its own clock reads 'too slow' or hangs CI rather than naming this defect. PROVED BY REDDENING, not by watching it pass: restoring the pre-fix expression (a bare Service.on('connect', resolve) with no connect_error reject path) turns both browser checks to NEVER SETTLED, then restored — browser suite 8/10 under the old expression, 10/10 now. Gate green at 26 suites / 208 jest / browser 10/10 / lint 37 of 37. STRUCTURALLY UN-SPEC'D AND THAT IS HONEST, not a failure to try: loadService is not a method published ON a service, it is the door that MAKES one, so there is no namespace for a <test/> to address — and spec-authoring is explicit that reaching for a wrapped Test service inside a SystemLynx repo is the error. AND THE DELIVERY GAP, which no consumer can see from this mark: the fix is in SOURCE ONLY. systemlynx@3.6.2 on npm was published 2026-10-27, five weeks before the fix, and systemlynx-client is at 3.4.1 — which is the exact version BUApp pinned to close O-socket-leak. So the behaviour is true and locked here and reaches nobody yet; resolved= is deliberately NOT on this leaf until both packages publish.">
 `loadService`, the browser client's `loadService`, and `clone`'s join each reject when their socket
 cannot connect, rather than awaiting a `connect` that never fires.
+
+**Closed in source 2026-12-24, and not yet in any published package.** All three sites settle and
+all three are locked. The browser half had the fix and no test until `501b00d`, which is the same
+*a fix in one is not a fix* failure one level up — in the suite rather than the source.
+
+Each check carries **its own deadline, under the runner's**. That is the assertion: before the fix
+there is no failure to assert on, because the promise never settles, so a check without its own
+clock reads *"too slow"* or hangs CI instead of naming the defect. Restoring the pre-fix expression
+— a bare `Service.on("connect", resolve)` with no `connect_error` reject path — prints
+**NEVER SETTLED**.
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/connectSettles.test.js systemlynx/LoadBalancer/tests/cloneJoinSettles.test.js --forceExit
+</cmd>
+
+<cmd>
+cd ~/Systemly/SystemLynx && node systemlynx-client/systemlynx/Client/test/integration.test.mjs
+</cmd>
+
 </claim>
 
-<claim label="One unconnectable peer does not stop a host from binding its port" id="c-boot-survives-a-dead-peer" kind="contractual">
+<claim label="One unconnectable peer does not stop a host from binding its port" id="c-boot-survives-a-dead-peer" kind="contractual" state="met" by="systemlynx" at="1798121442804" note="Verified against the code BEFORE writing anything: initializeApp.js awaits loadServices() before the modules are wired and the port is bound, and loadServices.js resolves every entry through a .catch that emits failed_connection — so a peer dying at the socket layer no longer stops the host binding. The mechanism held already; what did not exist was any lock on it. failed_connection appeared EXACTLY ONCE in the whole repo, in loadServices.js:25, and nothing anywhere asserted it. Now locked by systemlynx/App/tests/bootSurvivesADeadPeer.test.js (a94afa1), which stands up a peer whose HTTP layer answers connectionData correctly and whose socket port has nothing behind it — no self-signed cert needed, which is the part that makes it ordinary rather than exotic: it is what any deploy looks like for the seconds between the HTTP layer answering and the socket layer being ready. It asserts the three things the claim's sentence actually says, not the easy one: that boot FINISHES, that failed_connection is emitted carrying the peer's name and url, and that the port is BOUND AND ANSWERING — proved by a real HTTP request for the host's own connectionData rather than by the ready event, because 'ready fired' and 'the port is bound' are two different facts and the claim says the second. PROVED BY REDDENING: with the pre-fix expression restored in the Node client the failure line prints NEVER SETTLED, which is the host never binding its port, not a slow test; restored, green. Gate green at 26 suites / 208 jest. Un-spec'd for the same structural reason as the claim above, and NODE ONLY by nature rather than by omission: client.js exports no App, so there is no browser half of a host boot to keep in step. Same delivery caveat — source only, in neither published package.">
 A host whose peer answers discovery and then fails at the socket layer finishes booting and listens,
 emitting `failed_connection` the way it already does for a peer that is simply down — rather than
 blocking in `loadServices()` before `listen`.
+
+**Closed in source 2026-12-24.** The mechanism already held — `initializeApp` awaits
+`loadServices()`, whose every entry resolves through a `.catch` that emits `failed_connection`. What
+did not exist was any lock on it: `failed_connection` appeared **exactly once in the whole repo**,
+in `loadServices.js:25`, asserted by nothing.
+
+The spec asserts the three things this claim's sentence actually says rather than the easy one —
+that boot **finishes**, that `failed_connection` carries the peer's name and url, and that the port
+is **bound and answering**, proved by a real HTTP request for the host's own connectionData. *"Ready
+fired"* and *"the port is bound"* are two different facts, and the claim says the second.
+
+Reddened against the pre-fix expression: the failure line prints **NEVER SETTLED**, which is the
+host never binding its port — not a slow test.
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/App/tests/bootSurvivesADeadPeer.test.js --forceExit
+</cmd>
+
 </claim>
 
-<claim label="A failed load leaves nothing cached that resolves" id="c-no-cached-dead-handle" kind="contractual">
+<claim label="A failed load leaves nothing cached that resolves" id="c-no-cached-dead-handle" kind="contractual" state="met" by="systemlynx" at="1798121452398" note="Both clients evict before rethrowing — Client.js and Client.mjs each call unloadService(url) (and the serviceUrl alias when discovery redirected) inside the catch, which also closes the sockets socket.io is still retrying, so a failed load leaves no entry behind. Locked on both sides: connectSettles.test.js asserts cachedServices is EMPTY after a failure and that a second caller for the same url gets the same rejection, plus a concurrent pair both rejecting — single-flight, one load, one outcome; the browser half asserts the same emptiness in integration.test.mjs. THIS WAS THE EXPENSIVE HALF OF THE GAP AND THE NOTE SHOULD SAY WHY: a hang shows a spinner and a user knows something is wrong, but a cached handle that RESOLVES shows SUCCESS to every later caller, forever, with nothing in the response able to tell them apart — a confident wrong answer rather than an error, which costs more precisely because it is believed. The pre-fix shape made that unavoidable: the cache was written BEFORE the connect wait, so the second caller hit an entry pointing at a dead socket and resolved against it immediately. PROVED BY REDDENING with the pre-fix expression, both checks red, then restored. Gate green at 26 suites / 208 jest / browser 10/10. Un-spec'd for the same structural reason, and source-only like the other two.">
 After a load fails at the socket stage, a later caller for the same URL does not receive a resolved
 handle to a dead socket. Every caller for one URL gets the same answer.
+
+**Closed in source 2026-12-24.** Both clients evict before rethrowing, which also closes the sockets
+socket.io is still retrying.
+
+This was the expensive half of the gap. A hang shows a spinner and a user knows something is wrong;
+a cached handle that **resolves** shows SUCCESS to every later caller, forever, with nothing in the
+response able to tell them apart — a confident wrong answer rather than an error, which costs more
+precisely because it is believed. The pre-fix shape made it unavoidable: the cache was written
+*before* the connect wait, so the second caller hit an entry pointing at a dead socket and resolved
+against it immediately.
+
+Locked on both sides — empty cache after a failure, a second caller getting the same rejection, and
+a concurrent pair both rejecting (single-flight: one load, one outcome).
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/connectSettles.test.js --forceExit
+</cmd>
+
 </claim>
 
 ## Design
