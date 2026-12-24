@@ -1,6 +1,6 @@
 # loadService hangs the host's boot — silently, forever — over self-signed HTTPS
 
-::gap{id=G-31 arc=ARC-001-O-socket-leak subscribe=BUApp state=accepted by=systemlynx}
+<gap id="G-31" arc="ARC-001-O-socket-leak" subscribe="BUApp" state="accepted" by="systemlynx"/>
 
 When a service runs over https with a self-signed dev cert (the standard local setup:
 `NODE_TLS_REJECT_UNAUTHORIZED=0` + certs in `.env`), any service whose `loadService` targets a
@@ -129,21 +129,21 @@ Filed with no `::claim`, so it closed on prose and a sha. The outcome sentence i
 same report: *"if the fix can make it fail loudly rather than merely work, that is worth more to
 every consumer than the connection succeeding."*
 
-:::claim[A socket that cannot connect settles — it never hangs]{id=c-connect-settles kind=contractual}
+<claim label="A socket that cannot connect settles — it never hangs" id="c-connect-settles" kind="contractual">
 `loadService`, the browser client's `loadService`, and `clone`'s join each reject when their socket
 cannot connect, rather than awaiting a `connect` that never fires.
-:::
+</claim>
 
-:::claim[One unconnectable peer does not stop a host from binding its port]{id=c-boot-survives-a-dead-peer kind=contractual}
+<claim label="One unconnectable peer does not stop a host from binding its port" id="c-boot-survives-a-dead-peer" kind="contractual">
 A host whose peer answers discovery and then fails at the socket layer finishes booting and listens,
 emitting `failed_connection` the way it already does for a peer that is simply down — rather than
 blocking in `loadServices()` before `listen`.
-:::
+</claim>
 
-:::claim[A failed load leaves nothing cached that resolves]{id=c-no-cached-dead-handle kind=contractual}
+<claim label="A failed load leaves nothing cached that resolves" id="c-no-cached-dead-handle" kind="contractual">
 After a load fails at the socket stage, a later caller for the same URL does not receive a resolved
 handle to a dead socket. Every caller for one URL gets the same answer.
-:::
+</claim>
 
 ## Design
 
@@ -216,4 +216,4 @@ Fix 1 (the TLS flag) is still owed. Fixes 2 and 3 — settling all three sites, 
 `plugin.joined` rejecting — landed here. 200/200 jest, 8/8 browser client; the three new tests
 fail against the pre-fix code at their own deadline rather than at jest's.
 
-::commit{sha=9a7159f9}
+<commit sha="9a7159f9"/>
