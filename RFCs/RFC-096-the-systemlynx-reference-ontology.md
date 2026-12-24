@@ -308,10 +308,15 @@ it. The objective and the problem section carry none: aim and cost, nothing chec
 
 **All eight came back `contractual` from a blind pass**, which is worth stating plainly because the
 honest expectation was a mix: an ontology looks like documentation, and documentation looks
-experiential. It is not, because the concept space has a live namespace in front of it — `exists`,
-`inScope`, `relations`, `resolve` — so every statement here addresses a door rather than a reader's
-impression. Nothing descended, and nothing was left bare: an undeclared claim renders `contractual?`,
-and the question mark reads as *the pass never ran*.
+experiential. It is not, because the concept space has a live namespace in front of it — and the
+door is **`Autobot.Test.concepts*`** (`conceptsExists`, `conceptsInScope`, `conceptsAt`,
+`conceptsResolve`, `conceptsAsk`, `conceptsConverging`), not the shell namespace the first reading
+named: autobot moved it on 2026-12-24 as `d-the-facilitator-is-test`, because these doors are
+deliberately unpublished and unpublished doors are test transcription. Dialled from this repo to
+check rather than assumed — `Test.conceptsExists({id:"client", scope:"project:systemlynx"})` answers
+`found: false` with a refusal naming what it compared, which is both the proof the door is reachable
+and the honest current state of slice 1. Nothing descended, and nothing was left bare: an undeclared
+claim renders `contractual?`, and the question mark reads as *the pass never ran*.
 
 **Four claims were REWORDED by what that pass found, before this press rather than after it.** The
 one-way invariant said *"a reader leaving this world only ever goes up or down"* and §4's own
