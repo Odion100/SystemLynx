@@ -214,6 +214,7 @@ last emits `unsubscribe`.
 
 <relation verb="proxies" to="concept:server-module" relationship="it stands in for one ServerModule the Service hosts, method name for method name, and the pair is deliberate — each half has its own section in API.md" />
 <relation verb="uses" to="concept:socket-dispatcher" relationship="its event half is the Client's SocketDispatcher, which is what joins and leaves the rooms" />
+<relation verb="applies-to" to="concept:reserved-argument-names" relationship="a top-level file or files property is taken out of the arguments and re-routes the whole call as an upload, so the two words are a wire contract rather than argument names" />
 </concept>
 
 <concept id="socket-dispatcher" label="SocketDispatcher">
@@ -333,6 +334,29 @@ fix's commit cannot tell from the source tree whether the half they install has 
 
 <relation verb="is-a" to="concept:client" relationship="it IS the Client concept, in the browser package" />
 <relation verb="mirrors" to="concept:node-client" relationship="parallel files, not a shared core — a fix in one is not a fix" />
+</concept>
+
+<concept id="reserved-argument-names" label="reserved argument names">
+`file` and `files` are RESERVED as top-level argument names. A ClientModule call carrying either one
+does not send JSON: the client lifts the value out of the arguments, replaces it with a marker, and
+re-routes the whole call as a multipart upload. Extraction is TOP-LEVEL ONLY — a nested `file` is
+ordinary data, and that depth is load-bearing, because `MCPServer.dispatch`'s refusal of a remote
+caller's `file` argument is written to exactly the same depth.
+
+So a method whose payload happens to carry `files` as ordinary data — a list of ids, a count — is
+hijacked. Until 2026-12-24 that failed as `foundFile.map is not a function` from inside the
+transport, naming nothing the caller wrote, and in a browser it did not fail at all: a plain object
+reached `FormData.append`, which stringifies it, so the call SUCCEEDED carrying `"[object Object]"`.
+Both clients now refuse by name instead, saying which word, what it received, and that renaming the
+argument is the whole fix.
+
+**Why:** so the one place the framework silently reinterprets a caller's data is a thing an agent can
+be TOLD, rather than something learned from a transport crash that names nothing.
+
+**No `docs=`, and the absence is the point.** Nothing in `README.md` or `docs/API.md` mentions either
+word as reserved — the contract was enforced in `extractFilesFromArguments` and documented nowhere,
+which is how it cost a peer a debugging session. Slice 3 owes it a home; until then this concept is
+the only statement of it.
 </concept>
 
 </ontology>
