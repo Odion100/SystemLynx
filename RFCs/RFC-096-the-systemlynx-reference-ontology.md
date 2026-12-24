@@ -1,6 +1,7 @@
-# RFC-088 — SystemLynx's world, as the reference ontology
+# RFC-096 — SystemLynx's world, as the reference ontology
 
-<rfc id="RFC-088" arc="ARC-003-O-systemlynx-reference"/>
+
+<rfc id="RFC-096" arc="ARC-003-O-systemlynx-reference"/>
 
 <claims/>
 
@@ -138,7 +139,7 @@ concepts that share a name and an API surface and are genuinely distinct.
   the write gate, the built set, and the hook ARC-003 now names as unauthored. If hand-rolling
   continues after this ships, the finding is against delivery, not against these concepts.
 
-<approval ask="Approve RFC-088 — SystemLynx's world as the reference ontology, split across two tiers?">
+<approval ask="Approve RFC-096 — SystemLynx's world as the reference ontology, split across two tiers?">
 Approving commits to the two-tier split as the shape of the reference ontology: the consumer-facing
 concepts authored in this repo at `scope=system`, the maintainer's world at `scope=project:systemlynx`,
 and `concept:client` carrying the two-doors distinction as the flagship rather than the hand-roll
@@ -156,13 +157,13 @@ should carry a pointer.
 
 ## Claims
 
-<approval ask="Is this the complete list of claims for RFC-088?">
+<approval ask="Is this the complete list of claims for RFC-096?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
 </approval>
 
-<approval ask="Is RFC-088 in shape to be read — the document, not the design?">
+<approval ask="Is RFC-096 in shape to be read — the document, not the design?">
 The work manager's press, and it is on the DOCUMENT: the leaf and its attributes, the glance, the
 Terms block, and the ABSENCES — no provenance stamps, no narration, no change log.
 
