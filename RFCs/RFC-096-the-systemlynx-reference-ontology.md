@@ -87,17 +87,29 @@ the bare word *client* for a system in which autobot, SystemView, buAPI and BUAp
 of their own, and `(id, scope)` would refuse the next one to try. At `project:systemlynx` the name is
 unambiguous and the global one stays free for whatever the system itself means by a client.
 
-So: **one `<ontology scope="project:systemlynx">`, ~15–17 concepts** — the 8 majors plus the
-cross-cutting six, with the internals hanging below them.
+So: **one `<ontology scope="project:systemlynx">`** — the root, the 8 majors and the **7**
+cross-cutting concepts (`index.js`'s exports plus Module, the wire envelope, connectionData,
+middleware, namespace addressing, the two-package parity and version coupling), with the internals
+hanging below the majors that hold them.
+
+<claim id="c-the-framework-is-one-project-world" owner="systemlynx" reviewers="systemview-test" kind="contractual">Upon an agent asking the concept space what a SystemLynx Service or Client is, it gets back this project's concept — and the shared system scope holds none of the framework's own</claim>
 
 ### §2 · Consumer versus maintainer is DEPTH, not scope
 
 The distinction the two tiers were tracking is real and it survives — a consumer meets eight majors, a
 maintainer meets the Router chain, the Tentacle and six components under ServerManager. That is the
 root's table of contents and one `has-part` hop, not a second ontology. A cold agent lands on the
-root, reads eight edges and is done; the internals hang off `concept:server-manager` and
-`concept:client`, which is where a maintainer is already standing when they need them. Nothing at
-this size needs an adjacency optimisation, and nothing needed a rung.
+root, reads eight edges and is done.
+
+**Where everything else hangs, stated because a root with no rule under it is a flat list.** The root
+holds the 8 majors and NOTHING ELSE. Every other concept in this world — the 7 cross-cutting ones as
+much as the internals — hangs one hop below the abstraction that holds it: Module and middleware
+under Service and App, connectionData and the wire envelope under Client, the two-package parity
+under Client, version coupling under the Client/Service pair, the six components under
+`concept:server-manager`. One rule, one hop, no concept orphaned at the root to pad a table of
+contents. Nothing at this size needs an adjacency optimisation, and nothing needed a rung.
+
+<claim id="c-the-root-is-the-consumers-eight" owner="systemlynx" kind="contractual">When an agent lands on SystemLynx's root concept, it meets the eight abstractions a consumer builds with and nothing else — and reaches every other concept in this world by one hop from the abstraction that holds it</claim>
 
 ### §3 · Location and scope agree — and the sibling hop is legal
 
@@ -129,6 +141,28 @@ borrow a consumer's vocabulary**, because a framework that references its own co
 the dependency it exists to document. That is a discipline for the author, not a rule a checker will
 catch.
 
+**And it binds EDGES, not provenance.** `concept:client` carries `from="RFC-078|buapi:G-91"` — a
+consumer's own gap — and that is not a sideways hop, because provenance is a FIELD and never an edge
+(RFC-085, `o15`'s reading of G-105). A reader pressing that chip does leave this world sideways, into
+buAPI's document, and it is correct that they can: citing what decided a concept is the opposite of
+depending on it. The invariant is about where the GRAPH goes.
+
+<claim id="c-nothing-here-points-at-a-consumer" owner="systemlynx" kind="contractual">A concept in SystemLynx's ontology never carries an edge pointing sideways at a project that imports it — though its provenance may name a consumer's own gap, because provenance is a field and not a hop</claim>
+
+**Do these claims add up to the intent?** The intent of §1–§3 is SHAPE: one world, at the right level,
+with legible edges out of it. `c-the-framework-is-one-project-world` covers the level from both
+sides — what comes back, and what the shared scope does not hold — and it is the claim the retracted
+split would have failed. `c-the-root-is-the-consumers-eight` covers the depth decision that replaced
+the second rung. `c-nothing-here-points-at-a-consumer` covers the half of the sibling ruling that
+lands on this repo, narrowed to EDGES after a blind read caught the first wording contradicting §4's
+own `from="buapi:G-91"`.
+
+What they do NOT cover, deliberately: that a scope-qualified address from another project RESOLVES.
+That is the store's contract, claimed in autobot's RFC-091 and designed in RFC-085 §`<uses>`; a
+second copy here would be two sentences about one mechanism, drifting. And no gap is owed for it —
+`gap-authoring`'s gate is explicit that a pressed RFC already designing a thing leaves no gap to
+file.
+
 ### §4 · `concept:client` carries the two doors
 
 The flagship concept, and its body is the §"problem" finding rather than the slogan:
@@ -140,6 +174,8 @@ The flagship concept, and its body is the §"problem" finding rather than the sl
 `from="RFC-078|buapi:G-91"` — the measurement that priced the rule, and the false belief that proves
 the distinction is the thing worth teaching.
 
+<claim id="c-a-second-client-is-not-a-reload" owner="systemlynx" reviewers="buapi" kind="contractual">Upon an agent asking the concept space how to get a second independent SystemLynx client, it is told that a second createClient call already is one — and told separately that forceReload refreshes the Client it already has</claim>
+
 ### §5 · `concept:version-coupling`, in the words that are already true
 
 > Starting with v2.0.0 SystemLynx delivers server-to-client WebSocket events using Socket.io named
@@ -147,11 +183,15 @@ the distinction is the thing worth teaching.
 > major versions. Pairing a v2 Service with a v1 Client — or the reverse — connects successfully and
 > **silently delivers no events**.
 
+<claim id="c-the-silent-pairing-is-told" owner="systemlynx" kind="contractual">Upon an agent asking the concept space why a connected SystemLynx Service delivers no events, it is told that a v1 Client on a v2 Service connects and then goes silent</claim>
+
 ### §6 · The two-package parity is a mirror pair, not one concept
 
 `concept:node-client` and `concept:browser-client`, both `is-a → concept:client`, joined by a
 `mirrors` relation carrying *"parallel files, not a shared core — a fix in one is not a fix."* Two
 concepts that share a name and an API surface and are genuinely distinct.
+
+<claim id="c-a-fix-in-one-client-is-not-a-fix" owner="systemlynx" reviewers="buapp" kind="contractual">When an agent meets either of SystemLynx's two Client packages, it is told the other one exists and that a fix landing in one has not landed in the other</claim>
 
 ### §7 · Every deliberately-close pair carries its declared distinction
 
@@ -170,6 +210,23 @@ An authored edge between two converging concepts is the only thing that distingu
 near-twin from an accident, so a pair left unjoined reads as a duplicate suspect for as long as it
 stands.
 
+<claim id="c-no-pair-reads-as-a-duplicate" owner="systemlynx" kind="contractual">When a reader meets either half of one of the four deliberately-close pairs this plan names, it names its twin and says why both are there — read from either end</claim>
+
+**Do these claims add up to the intent?** §4–§7 are the CONTENT half: the concepts that carry the
+measured failures rather than slogans. `c-a-second-client-is-not-a-reload` is the flagship — the
+false belief that cost buAPI an hour, answered at the point of asking. `c-the-silent-pairing-is-told`
+carries the one framework behaviour that is silent by design. `c-a-fix-in-one-client-is-not-a-fix`
+is the parity rule, and it is the one with a live counter-example: the published browser Client has
+been three months behind the Node one since the hang fix landed. `c-no-pair-reads-as-a-duplicate`
+covers §7's table in one walk, bounded at the four pairs named rather than at "names that converge" —
+the system's only convergence instrument scores bodies by cosine, so a sentence about NAMES would
+have quantified over a set nothing can compute.
+
+What they do NOT cover: whether any of it ARRIVES. Nothing here claims an agent about to hand-roll
+HTTP meets the Client concept, because this RFC says in as many words that it does not close the
+delivery half — that is the write gate and the unauthored hook. A claim about arrival would read as
+a contract this document cannot pay.
+
 ## Slices, in order
 
 1. **The consumer's world** (~14 concepts) — the root, the 8 majors and the cross-cutting six. It
@@ -177,10 +234,32 @@ stands.
    and it is the only slice the flagship needs.
 2. **The internals, one `has-part` hop down** — ServerManager's six components, the Router chain, the
    Tentacle. Nothing outside this repo waits on it.
+**A dependency the slice order does not create and cannot remove.** Authoring these blocks as
+markdown in this repo does not put them in the concept space: *indexing is registering* is autobot's
+RFC-093 slice 2, approved and unbuilt. Until it lands, every concept here reaches the store only by a
+hand-written `Concepts.declare`, which means **none of these claims can be marked met from this
+repo alone**. Slice 1 is still correct to ship first — the concepts have to exist before anything can
+index them — but nobody should read a bare `unchecked` here as this repo not having done its half.
+
 3. **The doc debt `docs=` rests on** — the stale README compatibility table, the lowercase *service*
    and *clients* in the prose above it (§5's concept carries the corrected casing; the chapter it
-   points at does not yet), and any concept whose `docs=` names a section that does not exist yet. Last, because the addresses are known once the
-   concepts are written and not before.
+   points at does not yet), and any concept whose `docs=` names a section that does not exist yet.
+   Last, because the addresses are known once the concepts are written and not before.
+
+<claim id="c-every-pointer-opens-what-it-names" owner="systemlynx" reviewers="systemview-test" kind="contractual">When the pointer checker walks this ontology, every documentation address a concept carries opens the chapter it names, and none comes back dangling</claim>
+
+**Does this claim add up to the intent?** Slice 3's intent is that provenance is real rather than
+decorative, and reaching is the checkable half of it. What it does not buy is TRUTH: RFC-085 is
+explicit that resolution is necessary and not sufficient, and this document's own problem section
+measures the counter-case — README's compatibility table resolves perfectly and is two majors stale.
+That half belongs to doc-maintenance and is claimed nowhere here on purpose.
+
+And one half is missing rather than excluded: the claim says *documentation* address, not every
+address, because `from=` — a registered-document pointer like `RFC-078` or `buapi:G-91` — has no row
+in RFC-093's checker, though that RFC's own problem section names `from=` in the contract. So on the
+day the checker returns empty, the provenance half will have been checked by nothing. Filed as
+**autobot G-108** rather than quietly claimed, since widening the sentence would promise a check that
+does not exist.
 
 ## What this does NOT add
 
@@ -219,8 +298,64 @@ pointer belongs.
 
 ## Claims
 
+**The accounting, section by section.** Eight claims, each sitting under the section it checks.
+§1 carries the scope claim, §2 the root-and-one-hop claim, §3 the one-way-edges invariant — the
+shape group, evaluated beneath §3. §4, §5, §6 and §7 carry one each: the flagship's two doors, the
+silent version pairing, the mirror pair's fix-in-one rule, and the four close pairs read from either
+end — the content group, evaluated beneath §7. Slice 3 carries the pointer claim, evaluated beneath
+it. The objective and the problem section carry none: aim and cost, nothing checkable lands there.
+"What this does NOT add" is a non-goal section and claims nothing by construction.
+
+**All eight came back `contractual` from a blind pass**, which is worth stating plainly because the
+honest expectation was a mix: an ontology looks like documentation, and documentation looks
+experiential. It is not, because the concept space has a live namespace in front of it — `exists`,
+`inScope`, `relations`, `resolve` — so every statement here addresses a door rather than a reader's
+impression. Nothing descended, and nothing was left bare: an undeclared claim renders `contractual?`,
+and the question mark reads as *the pass never ran*.
+
+**Four claims were REWORDED by what that pass found, before this press rather than after it.** The
+one-way invariant said *"a reader leaving this world only ever goes up or down"* and §4's own
+`from="buapi:G-91"` contradicts it — narrowed to EDGES, with §3 now saying why provenance is allowed
+to leave sideways. The root claim said *"the eight abstractions and none of the internals"* while the
+document never said where the cross-cutting concepts hang — §2 now states the one-hop rule and the
+count is seven rather than "roughly six". The pairs claim quantified over *"names that converge"*,
+which nothing can compute (the system's convergence instrument scores bodies, not names) — bounded at
+the four pairs named. And three claims said *"asking this system"* when two doors exist that do not
+overlap: `context()` never reaches the concept space, so they now say *the concept space*.
+
+**What is NOT here, and why each absence is a decision:**
+
+- **That a scope-qualified sibling address RESOLVES.** The store's contract, claimed in autobot's
+  RFC-091 and designed in RFC-085 §`<uses>`. A second copy here would be two sentences about one
+  mechanism, drifting apart.
+- **That any of it ARRIVES at an agent about to hand-roll HTTP.** The stated non-goal. The write gate
+  and the unauthored hook own it, and a claim about arrival would be a contract this document cannot
+  pay.
+- **That a `docs=` address points at prose that is TRUE.** Resolution is necessary and not sufficient
+  (RFC-085's law), and this document's own problem section measures the counter-case.
+  doc-maintenance's, deliberately.
+- **That `from=` addresses resolve.** Not excluded — MISSING. RFC-093's checker has no row for the
+  registered-document half of provenance, so the pointer claim says *documentation* address rather
+  than every address. Filed as autobot **G-108**; widening the sentence when that closes is a
+  one-word edit.
+
+**The cross-repo walk: there are no asks in this set.** All eight are owned by `systemlynx`, which
+follows from the RFC not closing the delivery half — every obligation that lands in another repo was
+already pushed out of this document's scope by the non-goals. Reviewers are named by stake rather
+than across the board: `systemview-test` on the scope claim (they own the grammar, and the scope
+reading is the thing I got wrong) and on the pointer claim; `buapi` on the two-doors claim, because
+G-91 is theirs and the hour was theirs; `buapp` on the mirror-pair claim, because they are the browser
+consumer the parity rule protects.
+
 <approval ask="Is this the complete list of claims for RFC-096?">
 Pressing this approves the set of claims as the contract — as agreed now, editable later in the open
 when the design moves. A behaviour missing from it is one we agreed not to check, so read for what
 is NOT here.
+
+The remainder no single group buys, and it is a real one: **none of these eight can be marked met
+from this repo alone.** Authoring the blocks as markdown here does not put them in the concept space
+— *indexing is registering* is autobot's RFC-093 slice 2, approved and unbuilt — so until it lands
+every concept reaches the store only by a hand-written declare. The contract is honest; its proofs
+wait on a sibling repo's slice, and a bare `unchecked` here should not be read as this repo not
+having done its half.
 </approval>
