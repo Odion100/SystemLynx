@@ -1,7 +1,17 @@
 const { isNode } = require("../../utils/ProcessChecker");
 const axios = require("axios").default;
-const FormData = require("form-data");
-const path = require("path");
+
+// G-32 — THE BROWSER ENTRY MUST NOT REACH A NODE BUILT-IN.
+//
+// `package.json`'s `browser` field maps the ENTRY POINT to `client.js`, which loads only the client
+// half — but a redirected entry does not help if what it loads requires `path` at module top level.
+// The guard was already here and in the wrong place: `isNode ? path.basename(...) : file.name` sits
+// at the CALL, so the code always knew which environment it was in while the `require` resolved
+// unconditionally. A bundler reads the require, not the guard.
+//
+// `form-data` is a SUBSTITUTION rather than a deferral — it is the one of the four genuinely used on
+// both paths, and a browser has `FormData` natively.
+const FormData = isNode ? require("form-data") : globalThis.FormData;
 
 // G-103 — PRESERVE *ARRIVAL* THROUGH THE THROW.
 //
@@ -54,10 +64,15 @@ module.exports = function createHttpClient() {
   Client.upload = async ({ url, formData, headers }) => {
     const { file, files, __arguments } = formData;
     const form = new FormData();
-    if (file) form.append("file", file, isNode ? path.basename(file.path) : file.name);
+    // Required here rather than at the top: a browser never reaches either branch, and `path` has no
+    // browser equivalent to polyfill toward.
+    const filename = isNode
+      ? (f) => require("path").basename(f.path)
+      : (f) => f.name;
+    if (file) form.append("file", file, filename(file));
     if (files) {
       files.forEach((file) => {
-        form.append("files", file, isNode ? path.basename(file.path) : file.name);
+        form.append("files", file, filename(file));
       });
     }
     if (__arguments) form.append("__arguments", JSON.stringify(__arguments));

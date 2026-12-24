@@ -1,7 +1,6 @@
 "use strict";
 
 const { isNode } = require("../../../utils/ProcessChecker");
-const { convertToReadStream } = require("./convertToReadStream");
 const Hooker = require("../../utils/Hooker");
 const isObject = (value) =>
   typeof value === "object" ? (!value ? false : !Array.isArray(value)) : false;
@@ -88,10 +87,16 @@ module.exports = function ServiceRequestHandler(
           .catch((err) => ErrorHandler(err, errCount, cb));
       } else {
         const formData = { __arguments };
+        // G-32 — required inside the guard, not at module top level. `convertToReadStream` pulls
+        // `fs` and `stream`, which have no browser equivalent, and a browser never takes this
+        // branch: it hands the File object straight to FormData.
+        const toReadStream = isNode
+          ? require("./convertToReadStream").convertToReadStream
+          : null;
         if (fileType === "file")
-          formData.file = isNode ? convertToReadStream(foundFile) : foundFile;
+          formData.file = isNode ? toReadStream(foundFile) : foundFile;
         if (fileType === "files")
-          formData.files = isNode ? foundFile.map(convertToReadStream) : foundFile;
+          formData.files = isNode ? foundFile.map(toReadStream) : foundFile;
 
         httpClient
           .upload({

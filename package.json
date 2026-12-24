@@ -4,7 +4,11 @@
   "description": "",
   "main": "index.js",
   "browser": {
-    "./index.js": "./client.js"
+    "./index.js": "./client.js",
+    "./systemlynx/Client/components/convertToReadStream.js": false,
+    "path": false,
+    "fs": false,
+    "stream": false
   },
   "files": [
     "index.js",
@@ -26,7 +30,8 @@
     "testbed": "nodemon testbed/start.js",
     "publish:lib": "npm publish",
     "publish:client": "npm publish ./systemlynx-client",
-    "ontology": "node scripts/ontology-pointers.mjs"
+    "ontology": "node scripts/ontology-pointers.mjs",
+    "browser:bundle": "node scripts/browser-bundle.mjs"
   },
   "dependencies": {
     "axios": "^1.5.0",
