@@ -15,6 +15,10 @@
   never down.
 - **`sibling hop`** — a reference from one project's concept to another's. Legal where the dependency
   is real (RFC-085 `d-sibling-hop`), scope-qualified, never a promotion; §3.
+- **`casing`** — Title Case names the ABSTRACTION, lowercase is the generic noun: `Client`, `Service`,
+  `Module`, `ClientModule`, `ServerModule`, `SocketDispatcher` — the names `index.js` exports and the
+  files carry. `id=` stays kebab-lowercase by the grammar, so `concept:client` carries
+  `label="Client"`: the id is an address, the label is the name.
 - **`provenance`** — the two fields that ground a concept: `docs=` (what documents it) and `from=`
   (what decided it).
 
@@ -41,12 +45,12 @@ hub, a 404 and a junk shape mean.
 Three statements of the rule, one of them in the same directory, word for word. A fourth statement is
 not the fix.
 
-**And the sharper cost is not ignorance of the client — it is two doors that look alike.** buAPI's
+**And the sharper cost is not ignorance of the Client — it is two doors that look alike.** buAPI's
 G-91 reads *"spec facilitators hand-roll the wire because a second client will not load."* That belief
 is false: `createClient()` already returns a client with its own `cachedServices` map, so two calls
 are already two independent clients — measured against live Profiles, two distinct session cookies,
 both authenticated. What happened is that `forceReload` was reached for instead, which refreshes a
-**stale surface** on a client you already have. The confusion cost buAPI an hour and a wrongly-filed
+**stale surface** on a Client you already have. The confusion cost buAPI an hour and a wrongly-filed
 gap (2026-12-15), and it ends in hand-rolled HTTP that no amount of *"never hand-roll"* would have
 prevented, because the agent believed the framework could not do what it already does.
 
@@ -129,9 +133,9 @@ catch.
 
 The flagship concept, and its body is the §"problem" finding rather than the slogan:
 
-> Loads a service by name and hands back every module, methods and events included. **Two doors look
-> alike:** `createClient()` returns a NEW independent client — its own cache, its own session;
-> `forceReload` refreshes a STALE surface on the client you already have.
+> Loads a Service by name and hands back every Module, methods and events included. **Two doors look
+> alike:** `createClient()` returns a NEW independent Client — its own cache, its own session;
+> `forceReload` refreshes a STALE surface on the Client you already have.
 
 `from="RFC-078|buapi:G-91"` — the measurement that priced the rule, and the false belief that proves
 the distinction is the thing worth teaching.
@@ -139,8 +143,8 @@ the distinction is the thing worth teaching.
 ### §5 · `concept:version-coupling`, in the words that are already true
 
 > Starting with v2.0.0 SystemLynx delivers server-to-client WebSocket events using Socket.io named
-> events and rooms. This is a wire-protocol change, so a service and its clients must be on matching
-> major versions. Pairing a v2 service with a v1 client — or the reverse — connects successfully and
+> events and rooms. This is a wire-protocol change, so a Service and its Clients must be on matching
+> major versions. Pairing a v2 Service with a v1 Client — or the reverse — connects successfully and
 > **silently delivers no events**.
 
 ### §6 · The two-package parity is a mirror pair, not one concept
@@ -158,9 +162,9 @@ the relation is the concept's own statement that a reader is not looking at one 
 | pair | why they converge | the declared edge |
 |---|---|---|
 | `node-client` / `browser-client` | same name, same API surface, two packages | `mirrors` — *"parallel files, not a shared core — a fix in one is not a fix"* |
-| `server-module` / `client-module` | the hosted object and the client-side proxy of it; each has its own section in `API.md` | `proxied-by` — *"a client module is the local stand-in for a server module: same method names, the call crosses a wire"* |
+| `server-module` / `client-module` | the hosted object and the client-side proxy of it; each has its own section in `API.md` | `proxied-by` — *"a ClientModule is the local stand-in for a ServerModule: same method names, the call crosses a wire"* |
 | `client` / `http-client` | the shared stem is the whole problem — one loads services, one makes requests | `uses` — *"Client sends its calls through an HttpClient; replacing that transport is `createClient(myHttpClient)`, and it is the only supported way in"* |
-| `dispatcher` / `socket-dispatcher` | same stem, different layers | `has-part` — *"the socket dispatcher is the Client's socket-facing half; the Dispatcher is the general event surface"* |
+| `dispatcher` / `socket-dispatcher` | same stem, different layers | `has-part` — *"the SocketDispatcher is the Client's socket-facing half; the Dispatcher is the general event surface"* |
 
 An authored edge between two converging concepts is the only thing that distinguishes a deliberate
 near-twin from an accident, so a pair left unjoined reads as a duplicate suspect for as long as it
@@ -173,8 +177,9 @@ stands.
    and it is the only slice the flagship needs.
 2. **The internals, one `has-part` hop down** — ServerManager's six components, the Router chain, the
    Tentacle. Nothing outside this repo waits on it.
-3. **The doc debt `docs=` rests on** — the stale README compatibility table, and any concept whose
-   `docs=` names a section that does not exist yet. Last, because the addresses are known once the
+3. **The doc debt `docs=` rests on** — the stale README compatibility table, the lowercase *service*
+   and *clients* in the prose above it (§5's concept carries the corrected casing; the chapter it
+   points at does not yet), and any concept whose `docs=` names a section that does not exist yet. Last, because the addresses are known once the
    concepts are written and not before.
 
 ## What this does NOT add
@@ -185,7 +190,7 @@ stands.
   the ruling's unenforced condition leaves to the author.
 - **No projected instances.** Classes are authored here; enumeration is the projector's.
 - **It does not close the delivery half.** This RFC makes the concepts exist, be correct and be
-  findable. Nothing here makes one ARRIVE at an agent about to write HTTP against a service — that is
+  findable. Nothing here makes one ARRIVE at an agent about to write HTTP against a Service — that is
   the write gate, the built set, and the hook ARC-003 now names as unauthored. If hand-rolling
   continues after this ships, the finding is against delivery, not against these concepts.
 
