@@ -250,6 +250,39 @@ cd ~/Systemly/SystemLynx && npm run ontology
 </cmd>
 </claim>
 
+### The corpus is indexed, and the partition is RFC-093's — measured 2026-12-24
+
+**Indexed.** The `systemlynx` corpus had not been re-indexed since **2026-11-20**, so `ONTOLOGY.md`
+was in no corpus at all and reachable by no door — `docsPlan` showed 7 files against 5 indexed.
+Re-indexed: 21 new chunks, 111 unchanged. The ontology now answers.
+
+**And the first real retrieval demonstrates the partition problem instead of describing it.** Asking
+*"why would a connected SystemLynx Service deliver no events at all while its methods still answer"*
+returns `docs/ONTOLOGY.md (12/14)` at **0.77** — the right answer, and the chunk contains
+`version-coupling` **and** `node-client` together, labelled with nothing but the document title.
+Every one of the 14 cuts is like that: the document has one `#` and no `##`, so the chunker has
+nothing to cut on but SIZE and each slab straddles whatever concepts fell inside 2,200 characters.
+
+**This is not a defect to file — autobot's RFC-093 already designs the fix.** *"Cuts align to spans;
+`MAX_CHARS` still applies inside one"*: where a document carries a stanza the cutter aligns chunk
+boundaries to span boundaries, no chunk straddles two concepts, and retrieval through a concept
+assembles its whole span. A gap behind a pressed design would be a second copy of a settled
+decision.
+
+**What was measured rather than assumed, because the fix is somebody else's:** per-concept `##`
+headings were tried on a COPY and `docsPlan` cut it into 23 chunks, 18 of the 20 concepts landing in
+a chunk of their own with its own heading path (`… › ClientModule`), only the root and `client`
+splitting on size. The copy was deleted. So the information needed to cut this document well is
+already in it, and heading-based cutting would work today — but deforming the document to satisfy
+the chunker is the inferior fix, and `Ontology.js` renders `children` straight through, so headings
+inside the block would also land inside the ontology card.
+
+**The open question, which is autobot's and not mine to answer:** `ONTOLOGY.md` is an ontology
+rather than a document carrying a stanza at its foot, and RFC-093's alignment is written as reading
+*a stanza*. Whether a document that IS one ontology gets span-aligned cuts, or needs a stanza
+declaring itself, decides whether this is already solved for this file or needs one line added to
+it. Asked rather than guessed.
+
 **Do these claims add up to the intent?** §4–§7 are the CONTENT half: the concepts that carry the
 measured failures rather than slogans. `c-a-second-client-is-not-a-reload` is the flagship — the
 false belief that cost buAPI an hour, answered at the point of asking. `c-the-silent-pairing-is-told`
