@@ -212,6 +212,18 @@ the distinction is the thing worth teaching.
 <cmd>
 cd ~/Systemly/SystemLynx && npm run proof-second-client
 </cmd>
+<run title="the real ONTOLOGY.md is loaded by the real index pass, and the stranger's wording returns concept:client by alias" project="autobot">
+- Autobot.Test.gateSeedLoad({"paths":["/Users/odionedwards/Systemly/SystemLynx/docs/ONTOLOGY.md"]}){title="seed the scratch registry FROM THE REAL FILE — not a copy pasted into this spec, so a reworded body reddens this step"}
+  - results.imported.count = 1
+  - results.report.concepts = 26
+- Autobot.Test.conceptsAsk({"question":"how do I get a second independent SystemLynx client","scope":"project:systemlynx","k":5}){title="ask in the words a stranger uses, which is what this claim is about"}
+  - results.results[0].id = client
+  - results.results[0].via = alias
+  - results.results[0].matched = SystemLynx Client
+- Autobot.Test.conceptsAsk({"question":"does calling createClient twice give me two independent clients or do I need forceReload","scope":"project:systemlynx","k":5}){title="and in the words of somebody who already knows the mechanism — the same concept, reached by its body"}
+  - results.results[0].id = client
+  - results.results[0].via = body
+</run>
 </claim>
 
 ### §5 · `concept:version-coupling`, in the words that are already true
