@@ -76,7 +76,7 @@ every consumer meets daily.
 the practice: autobot, the window, runs, claims, gaps, arcs, lanes, hooks, jobs — the machinery every
 project is run *inside*. A dependency every project imports is still a dependency; being widely
 consumed is not the same as being what the system is made of. The grammar's own worked example says
-so verbatim — RFC-085's single illustration of `<ontology>` is `scope="project:systemlynx"`, and the
+so verbatim — RFC-085's single illustration of an `ontology` block carries `scope="project:systemlynx"`, and the
 concept inside it is `client`, the flagship.
 
 **And `o15` forbids the alternative in the same breath it defines the ladder:** *"a project concept
@@ -87,7 +87,7 @@ the bare word *client* for a system in which autobot, SystemView, buAPI and BUAp
 of their own, and `(id, scope)` would refuse the next one to try. At `project:systemlynx` the name is
 unambiguous and the global one stays free for whatever the system itself means by a client.
 
-So: **one `<ontology scope="project:systemlynx">`** — the root, the 8 majors and the **7**
+So: **one `ontology` block at `scope="project:systemlynx"`** — the root, the 8 majors and the **7**
 cross-cutting concepts (`index.js`'s exports plus Module, the wire envelope, connectionData,
 middleware, namespace addressing, the two-package parity and version coupling), with the internals
 hanging below the majors that hold them.
