@@ -395,6 +395,34 @@ A dependency, now MET rather than assumed: this design rests on RFC-085's plural
 pointer belongs.
 </approval>
 
+### The `Serves:` trailers on this plan's commits name the wrong document — 2026-12-24
+
+`commitLinks({projectCode: "systemlynx", since: 40})` reports **7 crossed and 16 one-way**, and every
+one of them is mine. The diagnosis is the same in both lists and it is a convention error, not a
+bookkeeping lapse:
+
+> `0adce65` *"says `ARC-003-O-systemlynx-reference`, but RFC-096 accounts for it — the trailer is the
+> wrong label"*
+
+**A trailer names what COMMISSIONED the work, and for every commit executing this plan that is the
+plan.** The objective is served by the RFC; it is not served by each commit under it. Same shape on
+the other side: the G-31 and G-32 commits say `ARC-001-O-socket-leak` when the gaps are what
+commissioned them. Writing the objective everywhere looked more informative and made 23 commits
+point past the document that accounts for them.
+
+**Corrected forward: commits executing this plan carry `Serves: RFC-096`.**
+
+**And the existing 23 are NOT being chased into agreement, deliberately.** The trailers are in pushed
+history and rewriting history he has not seen is the one destructive thing still left alone. The
+output's own remedy — *"add `::commit{sha=…}` to `ARCs/ARC-003-…md`"* — would put sixteen commit
+records of one member's work into another project's arc document, which is not what an arc is for
+and is not mine to commit. Adding them to this document instead moves them from `one-way` to
+`crossed`: still a disagreement, differently spelled.
+
+So the honest statement is that **this plan's commit linkage does not agree inside the window, the
+reason is a label I chose, and the fix is forward-only.** A handover that claimed clean here would be
+claiming something `commitLinks` can contradict in one call.
+
 ## Claims
 
 **The accounting, section by section.** Eight claims, each sitting under the section it checks.
