@@ -455,6 +455,19 @@ point past the document that accounts for them.
 
 **Corrected forward: commits executing this plan carry `Serves: RFC-096`.**
 
+**AND A CORRECTION TO THIS SECTION, found in the store during maintenance the same day.** The
+paragraph above reads as though the mislabel were purely mine. It is not only mine: note `b8wh`
+records, from a different agent on a different repo, that *"`crossed`/`oneWay` encode 'whatever
+carries the sha is what the commit served', while `arc-development` says the trailer names the
+COMMISSIONER and the REPORT carries the record — follow the job exactly and you land in `crossed`
+by construction."* That is exactly this shape: the job's handover asks for an account report
+carrying a `<commit/>` record per commit, and the moment that report exists it is the document
+carrying the sha, so the trailer and the record disagree however the trailer is written.
+
+So the honest split: naming the OBJECTIVE where a plan existed was my error and is corrected
+forward. The residual disagreement is a known tension between the tool's model and the job's
+instruction, already recorded by somebody else, and it is not something a better trailer fixes.
+
 **And the existing 23 are NOT being chased into agreement, deliberately.** The trailers are in pushed
 history and rewriting history he has not seen is the one destructive thing still left alone. The
 output's own remedy — *"add `::commit{sha=…}` to `ARCs/ARC-003-…md`"* — would put sixteen commit
