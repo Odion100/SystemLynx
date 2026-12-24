@@ -43,18 +43,18 @@ Not worked around: polyfilling Node built-ins into a browser bundle to reach a c
 never takes is worse than installing the second package, which is what we would otherwise keep
 doing.
 
-<claim label="A browser installs one package and it builds" id="c-one-package-serves-a-browser" kind="contractual">
+<claim label="A browser installs one package and it builds" id="c-one-package-serves-a-browser" kind="contractual" state="met" by="systemlynx" at="1798121834046" note="MET AT 29fd5ff, AND THE DESIGN THIS GAP CARRIES IS WRONG ABOUT WHY — that is the part worth reading. The Answer section says the fix is to move each Node require behind the isNode guard that already exists, and states the mechanism as 'the bundler does not know which environment it is in, because the require sits at module top level while the guard sits at the call. That is the whole of defect 1.' False. A bundler resolves every static require it can see, anywhere in the graph, guard or no guard. I made all three moves exactly as designed and esbuild failed on exactly the same three built-ins — path, fs, stream. Had I marked this claim on the designed fix it would have read met against a build that does not build, and only running a real bundler could have told anyone. What works is the mechanism the browser field exists for: convertToReadStream.js mapped to false (it is what pulls fs and stream) plus path/fs/stream mapped to false, which esbuild, webpack and rollup all honour. The deferred requires are KEPT rather than reverted — they are not what the claim rests on, but loading form-data and fs into a browser-side module was wrong on its own terms, and the form-data line is a genuine substitution since a browser has FormData natively. PROVED BY A PROBE THAT RUNS, not by reading: npm run browser:bundle (scripts/browser-bundle.mjs) writes this gap's own repro line into a temp package, bundles it with esbuild for the browser, and then EXECUTES the bundle in a vm context with process UNDEFINED — which is what makes isNode false and sends every guarded branch down its browser side — asserting Client, HttpClient and Dispatcher are all live in there. Build-only would pass over a bundle whose first statement throws, which is why it does both. It also reports that no fs/path/stream/form-data require survives in the output: no polyfill and no stub needed at the call, which is the 'without polyfilling a Node built-in' half of this claim stated as a measurement. Reddened by restoring the one-line browser map and watching it print the three unresolved built-ins, then restored. Node is unaffected: fs, path and stream still resolve for Node callers; gate green at 26 suites / 208 jest / browser 10/10 / lint 37 of 37 after fixing the five findings the new script added rather than raising the baseline. NOT in npm run gate on purpose — esbuild is not a dependency and the probe fetches it through npx, so the gate would need the network.">
 A web project installs `systemlynx`, imports the client, and builds — without polyfilling a Node
 built-in.
 </claim>
 
-<claim label="There is not a second client package to be version-skewed against this one" id="c-no-second-client-package-to-skew-against" kind="behavioural">
+<claim label="There is not a second client package to be version-skewed against this one" id="c-no-second-client-package-to-skew-against" kind="behavioural" state="unmet" by="systemlynx" at="1798121844826" note="UNMET, and deliberately so — this is the claim the filer's SPLIT ruling exists to keep visible, and the one defect 1 does not touch. WHAT HAPPENS INSTEAD: systemlynx-client/ is still in the tree, npm run publish:client is still in package.json, and systemlynx-client@3.4.1 is still the published latest on npm. So a web project reaching for a SystemLynx client still finds TWO packages to choose between, and whichever it picks can drift from the other. Defect 1 removed the REASON the second package had to exist — a browser can now build against systemlynx itself, measured — but removing the reason is not retiring the package, which is exactly the distinction the split was ruled on. AND THE SKEW IS WORSE THAN THIS GAP RECORDED, measured today against the tarballs rather than the version strings: systemlynx@3.6.2 was published 2026-10-27 and systemlynx-client@3.4.1 predates it, so NEITHER published package carries the G-31 connect_error fix — dispatcher.emit('connect_error') and offBad both appear ZERO times in the 3.6.2 tarball. The two lines are not merely numbered differently, they are both behind the source, and a consumer cannot see that from any manifest. Retiring systemlynx-client is a deprecation with consumers on it (BUApp runs it today) and is not a thing to do inside a claim mark — it wants its own decision, which this claim is the record of.">
 A web project reaching for a SystemLynx client finds one package to install, so there is no second
 published client that can drift out of step with this one or leave somebody holding the older of two
 answers to the same question.
 </claim>
 
-<claim label="A browser is not asked to install the server" id="c-a-browser-does-not-install-the-server" kind="behavioural">
+<claim label="A browser is not asked to install the server" id="c-a-browser-does-not-install-the-server" kind="behavioural" state="unmet" by="systemlynx" at="1798121860878" note="UNMET — this is defect 2, which the Answer section explicitly left waiting on a ruling, and nothing in defect 1 touches it. WHAT HAPPENS INSTEAD, verified at this commit: dependencies still carries express, multer, mime, socket.io and shortid, so a web project that only consumes services still installs the HTTP server, the upload middleware and the socket server. The claim is about install weight rather than bundle weight — nothing bundles them, and the browser build measured at 347.6kb proves that half — so what a consumer actually pays is download and tree size, not shipped bytes. DELIBERATELY NOT BUILT, and the reason is in the design: both routes out are worse than the status quo in a way a consumer feels. optionalDependencies keeps every install working and turns a missing server dependency from an install-time error npm reports into a runtime error a consumer discovers, which trades a loud failure for a quiet one. peerDependencies states the requirement honestly and breaks every existing server consumer's install until they add five packages — a major bump for a packaging change, and a break has to earn itself. The gap's own 'most worth rejecting' line names closing this at all as the piece to reject, and defect 1 landing makes that case stronger rather than weaker: the version-skew cost this gap was really about is answered by one package a browser can bundle, which is now true and measured. My read is that this claim should be narrowed or withdrawn rather than built toward — but it is the filer's claim and the filer split it on purpose, so it stays unmet and visible until BUApp rules, instead of being closed by my convenience.">
 A web project that only consumes services does not end up with the HTTP server, the upload
 middleware or the socket server in its dependency tree.
 </claim>
@@ -99,6 +99,36 @@ at module top level while the guard sits at the call. That is the whole of defec
 natively — so it is a substitution rather than a deferral. After these, the browser entry reaches no
 Node built-in, and `import { Client } from "systemlynx"` builds with `axios` and `socket.io-client`
 as its only externals. `fs`, `path` and `stream` stay available to Node callers unchanged.
+
+### Correction, 2026-12-24 — defect 1's stated mechanism was wrong, and the fix is elsewhere
+
+**Built at `29fd5ff`, and not the way this section says.** The paragraph above — *"the bundler does
+not [know the environment], because the `require` sits at module top level while the guard sits at
+the call. That is the whole of defect 1"* — is false. **A bundler resolves every static `require` it
+can see, anywhere in the graph, guard or no guard.** All three moves were made exactly as designed
+and esbuild failed on exactly the same three built-ins: `path`, `fs`, `stream`.
+
+Marking the build claim met on the designed fix would have read met against a build that does not
+build. Nothing but running a real bundler could have told anyone, which is why the proof is a probe
+rather than a reading.
+
+**What works is the mechanism the `browser` field exists for** — mapping the Node-only modules to
+`false`, honoured by esbuild, webpack and rollup alike:
+
+| mapping | why |
+|---|---|
+| `./systemlynx/Client/components/convertToReadStream.js: false` | it is the module that pulls `fs` and `stream` |
+| `path: false`, `fs: false`, `stream: false` | a backstop, so a future top-level require in the client half cannot reopen this |
+
+**The three deferred requires are KEPT rather than reverted.** They are not what the claim rests on,
+but loading `form-data` and `fs` into a browser-side module was wrong on its own terms — and the
+`form-data` line is a genuine substitution rather than a deferral, since a browser has `FormData`
+natively.
+
+`npm run browser:bundle` is the lock: it writes this gap's own repro line into a temp package,
+bundles it for the browser, and then **runs** the bundle with `process` undefined — which is what
+makes `isNode` false. Build-only would pass over a bundle whose first statement throws. Not in
+`npm run gate`, because esbuild is fetched through npx and the gate would need the network.
 
 **Defect 2 is the part that needs the ruling.** Defect 1 makes a browser able to *build* against
 `systemlynx`; closing defect 2 means moving
