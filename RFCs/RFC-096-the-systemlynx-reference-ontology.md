@@ -810,6 +810,53 @@ dependency, not a missing wrapper. That is autobot's G-109, reported from the co
 measurement, and the four `<run>` blocks are written and probed already against the day a real front
 exists.
 
+### CORRECTION, 2026-12-24, AND IT IS AGAINST THIS DOCUMENT'S OWN TWO RULINGS
+
+**He reported `c-a-second-client-is-not-a-reload` as marked met with no proof embedded. I said the
+cause was a colon and renamed the scripts. THAT WAS WRONG, AND THE FAULT IS STILL LIVE.** systemview-test
+measured the colon through the real translate → parse → derive path and it does not break the fold:
+`proof:second-client` mints a phantom SIBLING block and leaves `claimProved` exactly where it was. The
+rename was genuine hygiene and fixed nothing he reported.
+
+**Measured here, through `tagsToFences` → `parse()` → `blocks.claimProved()`: `metClaims` is ZERO.**
+Not for this claim and not for any of the eight — and it is not confined to this document. Every
+contractual claim marked met in this repo is unproved: RFC-096 ×8, G-103 ×2, G-104 ×1, and G-32's
+`c-one-package-serves-a-browser`, which carries no proof block in its fold at all. **Eleven claims,
+four documents, all reading met and none counting as met.**
+
+**The reason is the one this document already said and then argued itself out of.**
+`kindOf("contractual").proof` is `["test","run"]` — `cmd` is not in it. (`PROOF_KINDS.spec` *does*
+list `cmd`, and I misread that mid-investigation as contractual's set and briefly believed a cmd
+sufficed; it is BEHAVIOURAL's set, named for the half-vocabulary.) So the paragraph above is right
+that the debt exists and the notes were right all along.
+
+**But the paragraph above is WRONG about why, and the wrong half is the half that blocked the fix.**
+`runProofs` does NOT resolve services inside the document's own project: `systemview api/proofs.js:283`
+reads `(spec.attrs && spec.attrs.project) || doc.project || projectCode` — **the block's own
+`project=` wins**, `<run project="buAPI">` is in the wild, and the cross-project routing defect was
+systemview G-80, *resolved 2026-12-14*. My four `<run>` blocks failed because they declared no
+project, not because the mechanism was absent. Probed just now: `Autobot.Test.conceptsAsk` answers
+cross-project at `ok:true` in 14ms. So there is no wrong-way dependency and never was one — a
+consumer may address a provider's service, which is what `project=` is for.
+
+**What DOES hold, and it is G-109's own title rather than my gloss on it:** that door answers from a
+**test-only twin**. `conceptsAsk` returns `count: 0` for `project:systemlynx` and `conceptsInScope`
+confirms zero concepts there. So the conclusion survives and my *reason* for it does not — and the
+larger framing I reported into G-109, that the twin's project-locality makes every consumer's
+concept-store claim structurally un-spec'able, is simply false. Corrected there.
+
+**A lead, recorded as a lead and not as a finding, because mislabelling one is what caused all this:**
+`Autobot.Test.*` carries seed doors (`conceptsReset`, `gateSeedLoad`). If a seed can load a document's
+own stanza, then reset → seed from `docs/ONTOLOGY.md` → ask → assert is a real re-runnable defence
+that reddens when a body is reworded. **Not verified, not built.** It is the next work on this
+document, and until it lands these eight stay honestly marked and honestly unproved.
+
+**AND THE SHARPEST PART IS WHERE THE WRONG RULING WAS KEPT.** It sat on my whiteboard under the
+heading *"CORRECTED — do not re-derive this"* — a fence I built around my own error, which would have
+stopped a later me from finding the `project=` attribute at all. A do-not-re-derive note is only ever
+as good as the measurement under it, and that one had no measurement under it: I had run four blocks,
+read one refusal, and generalised.
+
 <commit sha="0adce65"/>
 <commit sha="7bfc35b"/>
 <commit sha="67e16d6"/>
