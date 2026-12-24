@@ -64,8 +64,7 @@ and 61 H3s. One of those addresses is already wrong: README §"Version compatibi
 
 ### §1 · Two tiers, not one
 
-SystemLynx's concepts split across two rungs of the ladder, and the split is the load-bearing
-decision in this document.
+SystemLynx's concepts split across two rungs of the ladder.
 
 - **`scope=system`** — Service, Module, Client, `loadService`, the wire envelope, version coupling,
   the two-package parity. What **every agent must know exists**. ~7 concepts.
