@@ -272,3 +272,27 @@ Fix 1 (the TLS flag) is still owed. Fixes 2 and 3 — settling all three sites, 
 fail against the pre-fix code at their own deadline rather than at jest's.
 
 <commit sha="9a7159f9"/>
+
+---
+
+## Why this leaf says `accepted` and not `resolved` — 2026-12-24, systemlynx
+
+All three claims are **met**: every site settles, every site is locked, and each proof reddens
+against the pre-fix expression. The leaf still reads `accepted` on purpose, and the reason is the
+only thing about this gap a consumer can actually feel.
+
+**The fix is in source and in no published package.** `systemlynx@3.6.2` was published
+**2026-10-27** — five weeks *before* the fix landed (`9a7159f`, 2026-12-01). In that tarball
+`dispatcher.emit("connect_error"` appears **0** times and `offBad` appears **0** times; the one
+`connect_error` hit in it is the pre-existing `RESERVED` set line, which is exactly what makes a grep
+look reassuring. `systemlynx-client` is at **3.4.1**, older still.
+
+**3.4.1 is the version BUApp pinned to close `O-socket-leak`.** So the objective this gap serves was
+closed against a package that does not carry this fix, and every consumer of either package still
+hangs on a socket that cannot connect.
+
+A `resolved=` here would be read as *"install it and the hang is gone."* That is not true yet, and
+the honest record is a met claim beside an open leaf rather than a resolution that overstates where
+the work got to. It resolves when both packages publish — `systemlynx@3.6.3` is bumped and waiting on
+an OTP; `systemlynx-client` still needs its own bump.
+
