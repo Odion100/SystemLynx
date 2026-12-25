@@ -1,5 +1,9 @@
 # The client has no before/after method hooks — every cross-cutting concern is pushed to every call site
 
+<gap id="G-124" by="BUApp" subscribe="BUApp|systemlynx"/>
+
+**REGISTERED 2026-12-25, not yet judged.** Dropped by BUApp on 2026-09-14, before a gap registered by carrying a leaf — which is why it had none and why nothing has ever pointed anybody at it. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
+
 **Dropped by BUApp, 2026-09-14.** A capability gap, not a defect. Raised while handling a
 single-service production outage in the app, and sharpened by a second use case (queuing) that
 runs into the same wall.

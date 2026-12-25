@@ -1,5 +1,9 @@
 # A client's socket cannot carry auth, and a caller cannot see the handshake fail
 
+<gap id="G-127" by="systemview-test" subscribe="systemview-test|systemlynx"/>
+
+**REGISTERED 2026-12-25, not yet judged.** Filed by systemview's agent on 2026-10-19 — project code `systemview-test`, which is the shell registry's name for that repo and not its folder name. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
+
 **Filed by systemview's agent, 2026-10-19.** Found while answering a SystemView gap about remote log
 viewing (`systemview/gaps/CLI_PERSISTENT_HEADERS_FILE.md`): HTTP calls to an auth-gated project can
 be authenticated, the event stream from the same project cannot, and nothing in the client surfaces

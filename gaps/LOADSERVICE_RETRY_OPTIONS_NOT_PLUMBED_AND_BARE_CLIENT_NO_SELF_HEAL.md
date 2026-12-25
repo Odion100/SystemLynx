@@ -1,5 +1,9 @@
 # App.loadService drops retry options, and a failed load leaves a bare client forever
 
+<gap id="G-126" by="buAPI" subscribe="buAPI|systemlynx"/>
+
+**REGISTERED 2026-12-25, not yet judged.** THE FILER IS AN INFERENCE AND IS CORRIGIBLE. This document states no filer anywhere. `by=buAPI` is read off its own body — buAPI simultaneous dev restarts, and the buAPI error strings it names — and it is the one attribute here nobody can verify from the document. If it was somebody else's, correct the leaf; the alternative was `filed by ?`, which teaches a reader nothing. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
+
 Two halves of one failure mode, found while chasing "invalid profile_id" / "setHeaders is not a
 function" errors in buAPI that appeared after every simultaneous dev restart.
 

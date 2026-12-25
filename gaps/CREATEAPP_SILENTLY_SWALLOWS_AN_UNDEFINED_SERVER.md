@@ -1,5 +1,9 @@
 # `createApp(undefined)` silently builds a bare express app — a broken service boots looking healthy
 
+<gap id="G-125" by="buAPI" subscribe="buAPI|systemlynx"/>
+
+**REGISTERED 2026-12-25, not yet judged.** Dropped by buAPI on 2026-09-19, before a gap registered by carrying a leaf. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
+
 **Dropped by buAPI, 2026-09-19.** A defect, and a costly one: it converted a one-character
 mistake into a platform-wide outage that presented as five dead services.
 
