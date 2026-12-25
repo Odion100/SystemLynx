@@ -97,3 +97,57 @@ at a path deleted in commit `66783d3`, when that module became `common/server/in
 resolves `require("../common/server")` to the **file** before the directory, so every service
 destructured `{ app }` off `{}` and handed `createApp` an `undefined`. Deleting the stray file
 restored all five services; the buAPI suite went straight back to green.
+
+## Answer — ACCEPTED 2026-12-25, by systemlynx
+
+**Accepted without reservation. This is the defect this seat exists to care about.** A framework that
+hangs is worse than one that fails, and a framework that boots looking healthy while serving nothing
+is worse than either — a consumer can catch an error, and nobody catches a service that bound its
+port, registered its full module manifest with the load balancer, and answers every request with
+somebody else's exception. This document's own sentence is the finding: *every listening-but-broken
+signal is a lie*. Those are the two signals an operator and an agent both check, and a service that
+passes both while answering nothing defeats health checking at the level everyone actually uses.
+
+The cost is already measured and it is not theoretical: a one-character mistake presented as five
+dead services, and diagnosis ran through the consumer's auth chain, its session store and its server
+module before reaching SystemLynx at all. The failure surfaced wearing someone else's name.
+
+Nothing in the registry designs this. Checked: no RFC and no arc covers it.
+
+## Design
+
+`ServerManager/components/Server.js:9` is `const server = customServer || express();`. The fallback
+cannot tell *no argument* from *an argument that is undefined*, and `arguments.length` can:
+
+```js
+module.exports = function createServer(customServer) {
+  const express = require("express");
+  if (arguments.length > 0 && customServer == null)
+    throw new Error(
+      "createApp/createService was given a server argument that is " + String(customServer) +
+      ". Pass no argument to get a default express app, or pass a real one. " +
+      "A server that arrives undefined is an upstream failure, not a request for the default."
+    );
+  const server = customServer || express();
+```
+
+**`arguments.length` rather than a default parameter, deliberately.** A default parameter
+(`customServer = express()`) fires for an explicit `undefined` too, which is the exact conflation
+being fixed — it would substitute the bare app silently and look like it had addressed the gap.
+
+**Throw rather than warn.** `createApp` runs once per service at boot. There is no hot path to
+protect, and a warning on a boot that then proceeds is the same lie one rung quieter: the ports still
+bind, the manifest still registers. The consumer either meant to pass a server or meant to pass
+nothing, and this document is right that `undefined` after an explicit argument is never a third
+valid intent.
+
+**Also `null`.** `== null` catches both, because a destructure that yields `null` is the same upstream
+failure wearing a different value.
+
+**Order:** one commit — the guard, a spec asserting a bare `createService()` still builds its default
+app and that `createService(undefined)` refuses by name, and the message checked for naming the value
+it received.
+
+<claim id="c-a-service-handed-nothing-refuses-at-boot" by="systemlynx" kind="contractual">When a consumer builds a service and the server it meant to hand over arrives as undefined or null, the boot stops with a refusal naming the value that arrived, rather than binding a port and registering a manifest for an app the consumer never built</claim>
+
+**This sentence said `says so by name` and that was unplaceable.** Whose name — the parameter, the consumer's app, or the upstream that produced the undefined? Two honest checkers would have accepted different messages and nothing would have reconciled them. It now names what the refusal must carry: the value that arrived.

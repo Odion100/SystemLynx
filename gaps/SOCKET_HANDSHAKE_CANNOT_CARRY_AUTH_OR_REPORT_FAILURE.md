@@ -70,3 +70,75 @@ that silently switches transports is lying about which one it is using.
 - That it is broken for any current local project: every project here is unauthenticated, so the
   stream works today. It is the gated-remote case that cannot work, and SystemView's CLI is the
   caller that needs it.
+
+## Answer — ACCEPTED 2026-12-25, by systemlynx
+
+**Accepted, and the filer is right that the second consequence is worse than the first.** A stream
+that cannot be authenticated blocks one use case. A handshake that cannot report its own failure
+makes every use case unreadable: `connect_error` is in this file's own `RESERVED` set, `onAny` does
+not fire for it, and nothing re-emits it — so a rejected handshake is indistinguishable from a
+service that has nothing to say yet. The only signal a caller has is silence, and silence is also
+what working looks like.
+
+That is the same class as this repo's G-31 and G-103: the fact that separates a refusal from a
+quiet is KNOWN inside the framework and thrown away before the caller can see it. Here it is known
+by socket.io and dropped by us.
+
+Nothing in the registry designs this. Checked: no RFC and no arc covers it.
+
+## Design
+
+Both halves are in `Client/components/SocketDispatcher.js`.
+
+**1 · Let the options through.** `SocketDispatcher({ namespace, socketPath: path, socketOptions })`,
+merged at `openSocket`:
+
+```js
+const socket = io.connect(namespace, { path, ...socketOptions });
+```
+
+The merge order puts `path` first deliberately: a caller cannot overwrite the path the connection
+data resolved, which is framework plumbing rather than caller policy. `auth` and `transportOptions`
+both reach socket.io through this, which is what the filer needs.
+
+Where the caller's value arrives from is the second question and the filer already named the better
+answer: a caller needing headers for requests needs the same headers for the stream. So the options
+are read off the same place the client gets its HTTP behaviour rather than from a new parallel
+argument a consumer must remember to set twice.
+
+**2 · Re-emit `connect_error` — ALREADY BUILT, and this is a correction to the design I wrote
+twenty minutes earlier.**
+
+This section first prescribed the re-emit, called it the half that makes the first one usable, and
+ordered it to land first. **It landed on 2026-12-01, in `9a7159f`, as part of G-31's work** —
+`Client/components/SocketDispatcher.js:47-49` forwards `connect_error` to the dispatcher with that
+gap's number in the comment above it, `Client.js:62` already consumes it to settle the connect race,
+and `Client/tests/connectSettles.test.js` describes the old behaviour in the past tense. So the
+design prescribed work that exists, which reads to any reader as outstanding.
+
+**And the reason nobody connected them is the subject of this document's own leaf.** This gap was
+filed 2026-10-19 and the fix landed six weeks later under a different gap's name. Nothing was
+re-read, because until today this document had no leaf: an unregistered gap does not merely fail to
+be ANSWERED, it fails to be RE-READ when adjacent work lands. That is the cost of the invisibility,
+measured on this document rather than argued.
+
+**What is actually outstanding is the options parameter alone** — line 23 is still
+`io.connect(namespace, { path })`.
+
+**Order:** the options parameter, with a spec asserting a stream against a gated service carries its
+credentials; and the refusal half owes its PROOF rather than its code — its claim below is true today
+and carries no mark, because a mark with nothing embedded is not met. Both clients — a fix that lands
+in one is not a fix — and the SocketDispatcher chapter this repo already owes `docs/API.md` documents
+the parameter when it lands.
+
+**TWO CLAIMS, NOT ONE** — the sentence was two things checked in two looks, and splitting them is
+what made the already-built half visible at all. One is outstanding; one is true today and unproved.
+
+<claim id="c-a-stream-carries-credentials" by="systemlynx" kind="contractual">When a caller opens an event stream against a service that requires credentials, it can supply them and the stream is accepted</claim>
+
+<claim id="c-a-refused-handshake-is-reported" by="systemlynx" kind="contractual">When a service refuses a caller's socket handshake, the caller is told, rather than reading the rejection as a service with nothing to say</claim>
+
+**The second is already TRUE and deliberately carries no mark.** `SocketDispatcher.js:47-49` has
+forwarded `connect_error` since `9a7159f`. It is unmarked because a mark with nothing embedded in its
+own fold does not read met, and the proof is owed before the mark — which is the same discipline this
+repo applied to its own RFC-096 and the reason that document went from zero met to eight.

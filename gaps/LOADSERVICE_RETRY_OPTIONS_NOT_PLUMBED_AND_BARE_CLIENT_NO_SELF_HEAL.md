@@ -99,3 +99,65 @@ Networking behind a `sleep`), which is the workaround this defect forces on ever
 — the framework receiving something from the caller and discarding it without a word, with the
 resulting failure surfacing elsewhere under another component's name. If only one general fix lands,
 it is worth making it "never silently ignore an argument that was passed."
+
+## Answer — ACCEPTED 2026-12-25, by systemlynx
+
+**Accepted, both halves, and the filer inference in the leaf is now corroborated by this document's
+own body** — the 2026-09-20 update header says buAPI, and the patch it describes was living in
+buAPI's `node_modules`. That is as close to a stated filer as this document gets and it agrees with
+the leaf.
+
+**Half one is the framework getting in the way for no reason.** The pipeline already supports `limit`
+and `wait`; `loadConnectionData` reads them; `App.loadService` simply never lets a caller set them.
+Every consumer is pinned to 3 attempts over ~3.5s and loses the simultaneous-restart race
+deterministically. A capability that exists one layer down and is unreachable from the public API is
+not a missing feature, it is a plumbing omission.
+
+**Half two is the one that costs more.** A failed load leaving `client: {}` for the life of the
+process is a dead handle that answers like a live one — `useService("X")[module]` is `undefined`, and
+the consumer's own guard then reports a domain error (*invalid profile_id*) that reads like bad input.
+Same shape as this repo's G-125 and G-31: the framework's failure arriving wearing the consumer's
+name.
+
+Nothing in the registry designs either half. Checked: no RFC and no arc covers them.
+
+## Design
+
+**Half one — plumb the options.** `App/App.js:116`:
+
+```js
+App.loadService = (name, url, options = {}) => {
+  system.services.push({ name, url, ...options, onLoad: null, client: {} });
+  return App;
+};
+```
+
+This is the fix this document already verified in a local patch, and it is adopted as written rather
+than re-derived. `loadServices.js` already destructures `limit` and `wait` off the entry, so nothing
+downstream changes.
+
+**Half two — a never-loaded entry re-attempts on access, rather than a background retry loop.** Two
+candidate mechanisms were on the table and this is a recorded decision between them:
+
+- *Background retry on `failed_connection`* keeps trying forever for a service nobody asked for, on a
+  timer the consumer did not set, and a framework that spends a consumer's sockets on a schedule
+  nobody chose is getting in the way.
+- *Lazy re-attempt on `useService` access to an entry that never loaded* spends nothing until
+  somebody actually wants the service, which is the moment the consumer has declared they need it.
+
+So: `useService(name)` on an entry whose client is still the initial bare `{}` re-runs the load once,
+and an in-flight re-attempt is shared rather than stacked. **It must not hang** — which is why this
+half is ordered AFTER G-31: `Client.loadService` awaits a socket connect with no reject path
+(`Client.mjs:39`), so a lazy re-attempt built on top of today's loadService would convert a dead
+handle into a hung call, trading a bad answer for no answer. That is the wrong trade and it is the
+reason for the ordering.
+
+**Order:** half one first, alone, because it is one line and unblocks consumers immediately. Half two
+after G-31's timeout lands, with a spec that asserts a consumer whose peer was down at boot reaches a
+working surface after the peer comes up, without restarting.
+
+**TWO CLAIMS, NOT ONE.** This was written as a single sentence and it is two things somebody checks in two separate looks — the design above says `Separately` out loud, which is the tell. Split, and they land in the two halves the design already orders differently.
+
+<claim id="c-a-consumer-sets-its-own-patience" by="systemlynx" kind="contractual">When a consumer loads a peer service it can say how many attempts to make and how long to wait between them, and the values it sets are the ones used</claim>
+
+<claim id="c-a-dead-handle-recovers-without-a-restart" by="systemlynx" kind="contractual">When the peer a consumer loaded was down at boot and later comes up, the consumer reaches a working surface without restarting its own process</claim>

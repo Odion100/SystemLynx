@@ -58,3 +58,66 @@ consumer separately.
 | Know the namespace being called | yes | only by parsing the request URL |
 | Apply a policy to all calls | per-module registration | — |
 | Connection state | — | `on("connect"/"disconnect"/"reconnect")` |
+
+## Answer — ACCEPTED 2026-12-25, by systemlynx
+
+**Accepted, and this is the one of the four where the boundary was genuinely arguable, so the reason
+is the argument rather than an assent.** A cross-cutting policy on the caller's side could be read as
+a consumer's own business — it is their timeout, their queue, their auth refresh. What makes it the
+framework's is the ASYMMETRY this document measured: the server half already solves exactly this
+problem, in this framework, with `this.before` and `this.after`. One side of the wire can express a
+policy over its methods and the other cannot, and that is an inconsistency in the surface rather than
+a capability a consumer failed to build.
+
+And the second half of the measurement is what settles it: the only seam a consumer has is the
+injected `httpClient`, which sees a URL, a verb and a body. A policy written there has to
+reverse-engineer the namespace by string-matching a URL — so the framework is not merely silent, it
+has published a seam that cannot see the thing every policy keys on. Asking every consumer to parse
+our own URLs back into `Service.Module.method` is the framework getting in the way, and that cost
+compounds per consumer.
+
+Nothing in the registry designs this. Checked: no RFC and no arc covers it.
+
+## Design
+
+**DECISION, and it departs from the fix direction this document implies — recorded here so it can be
+walked back.** The gap's framing points at `before`/`after` on the client, mirroring the server. I am
+not building that. The smaller mechanism that meets the same outcome is to make the seam that already
+exists able to SEE the call:
+
+`Client/components/ServiceRequestHandler.js:131` already calls the injected transport with an options
+object — `request({ url, method, body, headers })`. The change is one additional key on that object:
+
+```js
+.request({
+  url: `${url}${query}`,
+  method,
+  body: { __arguments },
+  headers,
+  call: { service, module, fn, args: __arguments },   // NEW — additive, ignorable
+})
+```
+
+`Client/Client.js:102` and `loadConnectionData.js:10` are the other two callers; the bootstrap read
+carries no call context and should not pretend to, so `call` is absent there rather than faked.
+
+**Why this instead of a registration API.** A `before`/`after` registry is a new CONCEPT every
+consumer pays for forever — two verbs, an ordering rule, an error contract, a question about whether
+a hook may rewrite arguments, and a second place where behaviour can be hidden from a reader of the
+call site. Passing the call context adds no concept: the transport seam is already documented, already
+the supported way in (`createClient(myHttpClient)`), and already where a consumer who needs unusual
+transport behaviour is sent. A consumer can then register once, see `Service.Module.method` and the
+arguments as arguments, and implement timeouts, backoff, logging, auth refresh and the queue this
+document names — invisible to call sites, which is what it asked for.
+
+**What this does NOT buy, said plainly rather than left for the filer to discover:** an `after` hook
+that transforms a RESPONSE still only sees what `request` returns, and `HttpClient.request` discards
+response headers. That is a separate limitation with its own home, and it is not fixed here.
+
+**Order:** the key is added in one commit with a spec pressing a real door that asserts an injected
+transport receives `call.service`, `call.module` and `call.fn` for a method invoked through a
+ClientModule — and both clients get it, because a fix that lands in one is not a fix.
+
+<claim id="c-an-injected-transport-sees-the-namespace" by="systemlynx" kind="contractual">When a consumer injects its own transport and a caller invokes a module method, the transport is handed which service, module and method is being called, and the arguments as arguments</claim>
+
+**The trailing clause this sentence used to carry is gone and the reason is worth keeping.** It read *so a policy applying to every call can be written once without parsing a URL* — which is the design's MOTIVATION sitting inside the claim. A checker confirms the transport was handed the namespace and then stops; nothing addresses whether a policy was written once or four times. The motive belongs in the design above, where it is, and not in the sentence somebody walks.
