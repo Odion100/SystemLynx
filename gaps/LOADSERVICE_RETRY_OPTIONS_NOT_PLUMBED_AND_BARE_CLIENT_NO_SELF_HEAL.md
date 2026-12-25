@@ -186,3 +186,10 @@ working surface after the peer comes up, without restarting.
 <claim id="c-a-consumer-sets-its-own-patience" by="systemlynx" kind="contractual">When a consumer loads a peer service it can say how many attempts to make and how long to wait between them, and the values it sets are the ones used</claim>
 
 <claim id="c-a-dead-handle-recovers-without-a-restart" by="systemlynx" kind="contractual">When the peer a consumer loaded was down at boot and later comes up, the consumer reaches a working surface without restarting its own process</claim>
+
+<ontology label="loadService retry options are not plumbed and a bare client does not self-heal" scope="project:systemlynx" at="1798240000000">
+
+<uses ref="concept:project:systemlynx:client" relationship="the subject itself — this is about the Client's own contract: the retry options a caller passes are accepted and never reach the wire, and a frozen surface has no door that heals it"/>
+<uses ref="concept:system:gap" relationship="what this document is: filed into the framework's repo by a consumer that hit it while a service was briefly down"/>
+
+</ontology>

@@ -151,3 +151,10 @@ it received.
 <claim id="c-a-service-handed-nothing-refuses-at-boot" by="systemlynx" kind="contractual">When a consumer builds a service and the server it meant to hand over arrives as undefined or null, the boot stops with a refusal naming the value that arrived, rather than binding a port and registering a manifest for an app the consumer never built</claim>
 
 **This sentence said `says so by name` and that was unplaceable.** Whose name — the parameter, the consumer's app, or the upstream that produced the undefined? Two honest checkers would have accepted different messages and nothing would have reconciled them. It now names what the refusal must carry: the value that arrived.
+
+<ontology label="createApp silently swallows an undefined server" scope="project:systemlynx" at="1798240000000">
+
+<uses ref="concept:project:systemlynx:client" relationship="the other end of the same rule — the framework is trusted to hand back a working surface, and a constructor that substitutes a bare app for a missing one breaks that trust at boot instead of at the call"/>
+<uses ref="concept:system:gap" relationship="what this document is: a framework defect filed into the framework's own repo, measured from a platform that boots against it"/>
+
+</ontology>
