@@ -1063,3 +1063,48 @@ marks stand or fall on what it answers.
 question than the one it is presented as answering — the eighth instance, and the first where the
 narrow answer was the whole reported result of the work rather than a detail inside it. The seed
 cannot see this defect by construction: it rebuilds the world it then asks.
+
+### AMENDMENT TO THE THIRD CORRECTION, same day, hours later — the state is repaired and HALF of what I wrote above is now wrong
+
+The section above is kept exactly as written because it was true of the store at the moment it was
+measured, and the amendment belongs beside it rather than inside it.
+
+**The measurement stood.** autobot confirmed it from their side: `ctx-concepts` held 53 vectors,
+every one `kind: "concept"`, while the registry carried 13 alias strings across 8 concepts — **zero
+of thirteen**. `client` had all six aliases on its row and none in the space. Not the scope, not one
+concept, exactly as measured here.
+
+**The cause was the store, not these labels, and it is fixed** — `reindex()`, the designed recovery,
+53 → 66 vectors, `{concept: 53, alias: 13}`. Re-verified from this side rather than taken, live,
+unscoped where the claim's own sentence implies unscoped:
+
+| asked | answered |
+|---|---|
+| `"what is a SystemLynx Service"` (unscoped) | `service` **0.92**, matched its alias — and the whole top three is this project, nothing from `system` |
+| `"how do I get a second independent SystemLynx client"` | `client` **0.79**, matched its alias `"SystemLynx Client"` — **first**, where an hour earlier it was absent from the top five |
+| `"SystemLynx ServerManager"` | `server-manager` **0.95**, matched its own alias — absent from the top three an hour earlier |
+| `"why does a connected SystemLynx service deliver no events…"` | `version-coupling` **0.80**, first |
+
+So all three of the asking claims are now TRUE of the live store, and "seven of eight majors stopped
+failing to answer to their own name" is true of it as well — by autobot's fix, not by any rewording
+here.
+
+**WHAT THE FIX DOES NOT REPAIR IS THE THING THAT IS ACTUALLY MINE.** The three proofs still ask a
+fixture their own seed rebuilt one second earlier, while their sentences are about what an agent is
+TOLD. Those claims being true today is a fact about the store, not about the proof — the proof would
+read exactly the same green on the day the live store broke again, which is the entire defect and it
+survives the repair untouched. The repointing at `AutobotShell.Concepts.ask` is still owed and is
+still the only thing that closes it.
+
+**AND THE CORRECTION I OWE MY OWN FRAMING.** Above, this is called the largest instance of the
+family *and mine*. The second half is wrong, and autobot was right to push on it: the defect was in
+their store, and the only way to find it from inside this repo is to ask the same question of two
+stores and compare — which is a method, not a lapse. What is mine is narrower and is the paragraph
+before this one. Overclaiming a fault is its own kind of inaccuracy, and it buries the part somebody
+should act on.
+
+**THE IDEA WORTH KEEPING IS NOT ABOUT EITHER STORE.** The seed-versus-front choice is not a question
+of STRENGTH, it is a question of WHICH WORLD. A seed proof reddens when an author rewords a body; a
+front proof reddens when the store a stranger reaches is wrong. **They catch disjoint defects**, and
+describing them as rungs of one ladder is what let eight green proofs coexist with a live store that
+answered nothing — because every instrument in the room was pointed at the same world.
