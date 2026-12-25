@@ -1009,3 +1009,57 @@ read one refusal, and generalised.
 <commit sha="04a062d"/>
 <commit sha="10b6ded"/>
 <commit sha="a201ae9"/>
+
+### THE THIRD CORRECTION, AND IT IS THE LARGEST — these eight proofs are green against a store nobody asks
+
+**The alias layer is not in the live collection.** The headline result reported this morning — that
+seven of eight majors had stopped failing to answer to their own name — is true in a scratch
+collection `gateSeedLoad` builds from this file in the same second it asks, and is not true in the
+store an agent dials. Measured 2026-12-24, same question string, same pinned scope, two stores:
+
+| | |
+|---|---|
+| `Autobot.Test.conceptsAsk`, `scope=project:systemlynx` | `results[0].id = client`, `via = alias`, `matched = "SystemLynx Client"` — **the proof below, green** |
+| `mcp__context__concepts`, `scope=project:systemlynx` | `node-client` 0.70, `browser-client` 0.66, `version-coupling` 0.66, `mcp-server` 0.59, `load-balancer` 0.56 — **`client` not in the top five** |
+
+Unscoped returns the identical live result, so **it is not the scope** — that was the first story
+available and one call killed it. And it is not one concept: asking the verbatim alias text,
+`"SystemLynx Client"` returns `node-client` 0.73 / `version-coupling` 0.69 / `browser-client` 0.68
+with no `client`, and `"SystemLynx ServerManager"` returns `browser-client` 0.72 / `node-client` 0.68
+/ `version-coupling` 0.68 with no `server-manager`. An exact alias string returning neither the
+concept it is an alias OF nor a `via=alias` hit, on two different concepts, is the alias entry
+vectors being absent from the live collection.
+
+**WHAT IS NOT CLAIMED HERE IS THE MECHANISM.** Never written for these, written and stale, or a
+different vector set consulted by the live path — unknown, autobot's store, and asked of them as a
+question rather than filed as a finding. Said out loud as theory so it can be contradicted cheaply:
+the concept ROW is current (a lookup returns all six aliases) while its `why` is stale by exactly one
+commit, so rows update on some trigger and whether vectors ride the same pass is not visible from
+here.
+
+**THE THREE CLAIMS THIS LANDS ON ARE LIVE-STORE CLAIMS WEARING SEED PROOFS.** Their sentences say
+*"upon an agent asking the concept space"*, and an agent asking the concept space uses the tool, not
+the fixture:
+
+- `c-a-second-client-is-not-a-reload`
+- `c-the-silent-pairing-is-what-the-space-answers-with`
+- the asking half of the one-world claim
+
+The other five are structural claims about THIS ontology — the root's eight children, no sideways
+edge, the mirror pair, every pair naming its twin, every pointer opening its chapter — and for those
+the seed is not a weaker defence, it is the correct and in one case the only possible one: the
+absence claim is provable precisely BECAUSE the fixture store holds this ontology and nothing else.
+**The two kinds have opposite isolation requirements, which is why one instrument cannot serve both**,
+and reading the seed-versus-front choice as a question of strength rather than of GROUND is the
+mistake recorded here.
+
+**NOTHING IS UNMARKED, and that is deliberate.** Each of the three proofs passes and presses exactly
+what it says it presses; the defect is the distance between that and the sentence above it. A proof
+whose ground is wrong is a finding, not an unmark — the same rule that makes a failing proof on a met
+claim a finding. The three get repointed at `AutobotShell.Concepts.ask` when that door arms, and the
+marks stand or fall on what it answers.
+
+**AND THE SHAPE IS THE ONE THIS DOCUMENT HAS BEEN COUNTING ALL DAY.** A check answering a narrower
+question than the one it is presented as answering — the eighth instance, and the first where the
+narrow answer was the whole reported result of the work rather than a detail inside it. The seed
+cannot see this defect by construction: it rebuilds the world it then asks.
