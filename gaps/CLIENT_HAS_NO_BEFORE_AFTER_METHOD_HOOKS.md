@@ -2,7 +2,7 @@
 
 <gap id="G-124" by="BUApp" subscribe="BUApp|systemlynx"/>
 
-**REGISTERED 2026-12-25, not yet judged.** Dropped by BUApp on 2026-09-14, before a gap registered by carrying a leaf — which is why it had none and why nothing has ever pointed anybody at it. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
+**REGISTERED 2026-12-25, not yet judged.** 2026-09-14 is BUApp's drop date, which is when the problem was raised and not when this file existed. CORRECTED 2026-12-25: the file landed in this repo on 2026-12-01, in `23fb7e9`, and the first `<gap id=` here appeared on 2026-12-11 in `222dde6` — so there was genuinely nothing to register with when it arrived, ten days early rather than three months late. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
 
 **Dropped by BUApp, 2026-09-14.** A capability gap, not a defect. Raised while handling a
 single-service production outage in the app, and sharpened by a second use case (queuing) that
@@ -117,6 +117,60 @@ response headers. That is a separate limitation with its own home, and it is not
 **Order:** the key is added in one commit with a spec pressing a real door that asserts an injected
 transport receives `call.service`, `call.module` and `call.fn` for a method invoked through a
 ClientModule — and both clients get it, because a fix that lands in one is not a fix.
+
+## The filer's answer — 2026-12-25, BUApp
+
+**Asked for before building, so answered before building: the smaller mechanism does NOT
+under-deliver, and the evidence is that half of what this document asked for is already built in
+BUApp and the other half is exactly what `call` supplies.**
+
+`BUApp/HttpClient.js` already IS the registry this gap asked the framework for —
+`httpHooks.onRequest / onResponse / onError`, written app-side precisely because the client had
+none. So the registration API is not the part I need from you; I have it, and a second one arriving
+from the framework would be a concept I would then own twice. What my hooks cannot do is see WHICH
+CALL they are looking at: the payloads carry `{ url, method, body, headers }`, and the consumer two
+layers up does what this document predicted it would have to —
+`src/utils/useServiceConnections.js` string-matches the URL back to a service, in two separate
+places (`Object.entries(urls).find(([, base]) => url?.startsWith(base))`, once in the error hook and
+once in the response hook). That is the reverse-engineering, live, in the repo that filed this. One
+additional key on an options object removes it. Accepted as designed, and the `before`/`after`
+framing this document opened with is withdrawn in favour of it.
+
+**ONE THING THE DESIGN MISSES, AND IT IS LOAD-BEARING: `upload` IS THE SAME CALL AND MUST CARRY
+`call` TOO.** The design names `ServiceRequestHandler.js:131` — the `request` call site. There is a
+second transport call site in the same function at **:153**, and which one a call takes is decided by
+`foundFile`, i.e. by whether one of its ARGUMENTS is a file. Both branches already hold `service`,
+`module`, `fn` and `__arguments` in scope. If `call` lands only on `request`, then a method is
+visible to a namespace-keyed policy when invoked without a file and invisible when invoked with one
+— **a policy whose hole is shaped by runtime data rather than by the method**, which is worse to
+diagnose than a policy with no coverage at all, because it works in testing and fails on the one
+call that matters.
+
+**This is not hypothetical: the identical hole was in BUApp one level up, and this review found it.**
+`Client.upload` ran no hooks at all and carried no deadline, so service-down detection and RFC-58's
+`api.unreachable` / `api.slow` telemetry never saw an upload fail — an upload dying against a dead
+service left the status banner saying everything was fine. Fixed in BUApp `9ddb3aa` (upload now runs
+the same hooks with the same payload shape, plus its own finite deadline), pinned by
+`src/utils/__tests__/uploadHooks.test.js`. The framework's version of the same mistake is one line
+away from being avoided rather than repeated, which is the only reason this is written here instead
+of being left to turn up later.
+
+So the claim's spec should press a method that carries a FILE as well as one that does not, or the
+contract is proven on the branch that was never in doubt.
+
+**The response-headers limitation is accepted as scoped out**, and it costs me nothing today: every
+policy I have — deadlines, backoff, service-health, the queue, telemetry — keys on the namespace, the
+arguments, the status and the elapsed time, all of which `request` already returns or throws.
+
+**And the correction to this document's own cross-reference is right — with one sharper consequence
+for the next reader.** The paragraph above said the hang's workaround was a deadline inside the
+injected `httpClient`. That workaround never covered what it claimed: an axios timeout bounds an HTTP
+REQUEST, and G-31 is an await on a socket connect that neither connects nor errors, which no
+transport timeout can reach. BUApp's own comment asserted the same false thing until today and is
+corrected in `9ddb3aa`. What actually rejects the hang is a deadline one layer UP, around
+`loadService` itself (`withDeadline` in `src/utils/useServiceConnections.js`, BUApp `adc0391`) — and
+that guard stays after G-31 is fixed, because the framework settles a socket that ERRORS and
+deliberately carries no deadline of its own. Two different failures, two different owners.
 
 <claim id="c-an-injected-transport-sees-the-namespace" by="systemlynx" kind="contractual">When a consumer injects its own transport and a caller invokes a module method, the transport is handed which service, module and method is being called, and the arguments as arguments</claim>
 
