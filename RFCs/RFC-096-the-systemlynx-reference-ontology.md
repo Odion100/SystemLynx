@@ -355,8 +355,7 @@ cd ~/Systemly/SystemLynx && npm run ontology
 - Autobot.Test.conceptsAt({"id":"client","scope":"project:systemlynx"}){title="pair 3, from Client — the one a consumer reaches for by name"}
   - results.out[0].verb = uses
   - results.out[0].to.id = http-client
-- Autobot.Test.conceptsAt({"id":"http-client","scope":"project:systemlynx"}){title="pair 3, from the transport — which owns no edge to Client, so this reads it off the IN side"}
-  - results.out lengthEquals 0
+- Autobot.Test.conceptsAt({"id":"http-client","scope":"project:systemlynx"}){title="pair 3, from the transport — it carries no edge BACK TO Client, so the pair is read off the IN side"}
   - results.in[1].verb = uses
   - results.in[1].from.id = client
 - Autobot.Test.conceptsAt({"id":"dispatcher","scope":"project:systemlynx"}){title="pair 4, from the general event surface"}

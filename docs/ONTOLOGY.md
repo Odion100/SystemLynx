@@ -165,6 +165,8 @@ collision here, where a reader meets it, rather than left to be re-derived.
 **Why:** so a consumer with an unusual transport has a seam to use instead of a reason to leave the
 framework.
 
+<relation verb="applies-to" to="concept:reserved-argument-names" relationship="its `upload` is the method that actually performs the re-route, so the reserved names are a contract this transport executes rather than one it merely passes through" />
+
 </concept>
 
 <concept id="load-balancer" label="LoadBalancer" docs="corpus:systemlynx:docs/API.md#LoadBalancer|corpus:systemlynx:docs/LOADBALANCER.md#Joining the cluster — the `clone` plugin" from="G-31" aliases="SystemLynx LoadBalancer">
@@ -201,6 +203,7 @@ pair, and ruled a spurious collision here rather than left for the next reader t
 for the agent's benefit.
 
 <relation verb="applies-to" to="concept:server-module" relationship="it publishes the methods a module already has — curated by route, never re-declared" />
+<relation verb="applies-to" to="concept:reserved-argument-names" relationship="MCPServer.dispatch refuses a remote caller's file argument at exactly the top-level-only depth the client extracts at, which is why that depth is load-bearing rather than incidental" />
 
 </concept>
 
@@ -375,6 +378,13 @@ argument is the whole fix.
 **Why:** so the one place the framework silently reinterprets a caller's data is a thing an agent can
 be TOLD, rather than something learned from a transport crash that names nothing.
 
+**A DECLARED LEAF, and the reason is what it IS.** This concept carries no outbound edge on purpose:
+it is a wire CONTRACT, and a contract has nothing downstream of it. Every site where it bites points
+at it instead — the ClientModule call that triggers the lift, the Router that carries the re-routed
+request, the HttpClient whose `upload` performs it, the Express server whose multer middleware is
+where it lands, and MCPServer.dispatch which refuses the same word at the same depth. Five inbound
+edges and no outbound is the correct shape for a constraint, not a wall a reader cannot leave.
+
 **Documented in slice 3, and the absence it replaced is worth remembering.** Until 2026-12-24
 nothing in `README.md` or `docs/API.md` mentioned either word as reserved — the contract was
 enforced in `extractFilesFromArguments` and written down nowhere, which is how it cost a peer a
@@ -416,6 +426,8 @@ reason the framework mounts onto one rather than owning the process.
 **Documented in slice 3, in a chapter shared with the WebSocket server** — the two are named
 together because the fact worth having is that they are SEPARATE. `docs/API.md#Service.server`
 documents the handle a consumer reads back, which is a different subject.
+
+<relation verb="applies-to" to="concept:reserved-argument-names" relationship="the multer upload middleware and the temp folder are where a re-routed call LANDS, so the reserved names are the reason this server carries an upload path at all" />
 </concept>
 
 <concept id="web-socket-server" label="the WebSocket server" docs="corpus:systemlynx:docs/API.md#The two servers — Express and WebSocket">
