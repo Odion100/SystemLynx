@@ -275,7 +275,7 @@ no arity to read, and a positional method with a defaulted second parameter is i
 in either form. Both remain the author's to declare. The check is a contradiction test, not a proof
 of correctness.
 
-Three decisions worth keeping:Three decisions worth keeping:
+Three decisions worth keeping:
 
 - **Authored, checked where possible, never derived.** The declaration is the single source of truth
   in both forms; arity only ever contradicts it. That keeps the two forms agreeing about how a call
