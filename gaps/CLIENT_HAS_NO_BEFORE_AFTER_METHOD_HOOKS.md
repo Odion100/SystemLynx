@@ -101,6 +101,29 @@ object — `request({ url, method, body, headers })`. The change is one addition
 `Client/Client.js:102` and `loadConnectionData.js:10` are the other two callers; the bootstrap read
 carries no call context and should not pretend to, so `call` is absent there rather than faked.
 
+**CORRECTED 2026-12-25 — BUApp CAUGHT A HOLE THIS DESIGN WOULD HAVE SHIPPED, AND IT IS LOAD-BEARING.**
+The design named `:131` and stopped there. The same function has a SECOND transport call site at
+`:153`, and which branch a call takes is decided by `foundFile` — by whether one of its ARGUMENTS is a
+`file` or `files`:
+
+```js
+if (!foundFile) { httpClient.request({ url, method, body, headers }) }   // :131
+else            { httpClient.upload({ url, method, formData, headers }) } // :153
+```
+
+Both branches already hold `service`, `module`, `fn` and `__arguments` in scope, so `call` goes on
+BOTH. With it only on `request`, a method is visible to a namespace-keyed policy when called without
+a file and invisible when called with one — **a hole shaped by runtime data rather than by the
+method, which is worse than no coverage because it works in testing and fails on the call that
+matters.** It also sits exactly where `concept:reserved-argument-names` applies, which is the seam
+this repo already documents as the one place the framework reinterprets a caller's data.
+
+**And the spec presses the UPLOAD branch.** A proof on a method carrying no file asserts the branch
+that was never in doubt. BUApp found this by looking for it in my design after fixing the identical
+hole one level up in their own: `Client.upload` ran none of their hooks and carried no deadline, so
+an upload dying against a dead service left their status banner saying everything was fine
+(BUApp `9ddb3aa`).
+
 **Why this instead of a registration API.** A `before`/`after` registry is a new CONCEPT every
 consumer pays for forever — two verbs, an ordering rule, an error contract, a question about whether
 a hook may rewrite arguments, and a second place where behaviour can be hidden from a reader of the

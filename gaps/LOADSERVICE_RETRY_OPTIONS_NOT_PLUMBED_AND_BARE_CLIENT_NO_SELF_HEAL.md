@@ -2,7 +2,7 @@
 
 <gap id="G-126" by="buAPI" subscribe="buAPI|systemlynx"/>
 
-**REGISTERED 2026-12-25, not yet judged.** THE FILER IS AN INFERENCE AND IS CORRIGIBLE. This document states no filer anywhere. `by=buAPI` is read off its own body — buAPI simultaneous dev restarts, and the buAPI error strings it names — and it is the one attribute here nobody can verify from the document. If it was somebody else's, correct the leaf; the alternative was `filed by ?`, which teaches a reader nothing. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
+**REGISTERED 2026-12-25, not yet judged.** THE FILER IS CORROBORATED, NOT INFERRED — CORRECTED 2026-12-25 by buAPI from the other side. My own commit `23fb7e9` says *the retry-options gap carries a buAPI field update*, so both ends of the wire agree without reading the body at all. AND THE DATE IN THE LEAF PARAGRAPH BELOW WAS WRONG IN THE WORST DIRECTION: this file was added **2026-07-27** in `c608cc3`, not September — September is its UPDATE. Five months, not three. It also does NOT get the invisible-rather-than-ignored reading the other three get: `23fb7e9` READ it and described its field update in prose, so it was seen and not judged, which is a smaller and different failure that the leaf convention does not explain. The original reading follows, kept: `by=buAPI` was read off its own body — buAPI simultaneous dev restarts, and the buAPI error strings it names — and it is the one attribute here nobody can verify from the document. If it was somebody else's, correct the leaf; the alternative was `filed by ?`, which teaches a reader nothing. Adding the leaf makes it VISIBLE — a row, a state, a place in the counts — and nothing more: it carries no `accepted=` because acceptance is a judgment this repo owes it separately, and a reader must not read registration as agreement. The claims stay the filer's to write or mine to write on resolving; none has been invented here on another project's behalf.
 
 Two halves of one failure mode, found while chasing "invalid profile_id" / "setHeaders is not a
 function" errors in buAPI that appeared after every simultaneous dev restart.
@@ -113,6 +113,21 @@ Every consumer is pinned to 3 attempts over ~3.5s and loses the simultaneous-res
 deterministically. A capability that exists one layer down and is unreachable from the public API is
 not a missing feature, it is a plumbing omission.
 
+**AND IT IS WORSE THAN UNREACHABLE — buAPI CORRECTED THIS 2026-12-25 AND IT CHANGES THE URGENCY.** I
+wrote this as a capability the public API cannot set. It is being set RIGHT NOW, in five call sites,
+and silently dropped: `Networking/index.js:41-48` (Profiles, Basketball, Media), `Media/index.js:54-63`
+(Profiles, Basketball), `Basketball/index.js:38-44` (Profiles, with a comment explaining that the
+3-tries default is less than a peer's https boot) and `Mocks/index.js:78` (Basketball) — every one
+passing `{ limit: 10, wait: 2000 }`. Verified from this side: `App/App.js:116` pushes
+`{name, url, onLoad, client}` and nothing else, `loadServices.js:8` destructures
+`{url, limit, wait, name, onLoad}` off that entry, so both are always `undefined` and
+`loadConnectionData` falls back to `{limit: 3, wait: 1000}`.
+
+So five already-written consumer call sites read as 10 tries over 20s and run 3 over ~3s. **The
+one-line spread does not add a capability nobody uses — it makes five existing call sites start
+meaning what they already say, with no change on the consumer's side.** Higher priority than a
+plumbing omission, and the gap body could not have told me: it describes the patch, not the callers.
+
 **Half two is the one that costs more.** A failed load leaving `client: {}` for the life of the
 process is a dead handle that answers like a live one — `useService("X")[module]` is `undefined`, and
 the consumer's own guard then reports a domain error (*invalid profile_id*) that reads like bad input.
@@ -151,6 +166,16 @@ half is ordered AFTER G-31: `Client.loadService` awaits a socket connect with no
 (`Client.mjs:39`), so a lazy re-attempt built on top of today's loadService would convert a dead
 handle into a hung call, trading a bad answer for no answer. That is the wrong trade and it is the
 reason for the ordering.
+
+**THAT ORDERING RESTS ON THIS REPO'S CODE AND ON NOTHING IN buAPI'S TREE — flagged by buAPI
+2026-12-25, unprompted, and worth stating because a grep of their repo looks like corroboration.**
+Their `emailWorld.js:664-671` records G-91 claiming the prescribed fix was blocked because
+`loadService(url, {forceReload: true})` never settles — and then, in the same comment, *THAT WAS THE
+WRONG DOOR*: `createClient()` already returns an independent client, so forceReload was never
+involved. Retracted 2026-12-15 after measuring two clients with two distinct session cookies both at
+200. The hang is still real here (`Client.mjs:39`, and BUApp measured it over plain HTTP against a
+stub with no socket.io server), but that retracted report is not a second witness for it. One
+reading, named as one.
 
 **Order:** half one first, alone, because it is one line and unblocks consumers immediately. Half two
 after G-31's timeout lands, with a spec that asserts a consumer whose peer was down at boot reaches a
