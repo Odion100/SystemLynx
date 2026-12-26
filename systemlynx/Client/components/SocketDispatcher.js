@@ -1,6 +1,7 @@
 "use strict";
 const io = require("socket.io-client");
 const createDispatcher = require("../../Dispatcher/Dispatcher");
+const { isNode } = require("../../../utils/ProcessChecker");
 
 const RESERVED = new Set(["connect", "disconnect", "error", "connect_error"]);
 
@@ -19,8 +20,21 @@ module.exports = function SocketDispatcher(
   // overwrote; every reconnect then left a live socket nobody could close (BUApp measured 34,418).
   // State lives on the dispatcher so a re-application swaps the socket underneath the existing
   // wrappers instead of wrapping them again — the wrappers must never nest.
+  // G-31 Fix 1 — mirror Node's own TLS escape hatch onto the socket. `NODE_TLS_REJECT_UNAUTHORIZED=0`
+  // already relaxes https for the HTTP half, so a self-signed cluster answered its methods while the
+  // socket handshake failed verification and nothing settled — one env flag honoured on one half.
+  // GUARDED BY `isNode`: this file is bundled for the browser (package.json `browser` maps index.js
+  // to client.js), where `process` is undefined — a bare `process.env` read is a ReferenceError at
+  // load, and the bundle probe asserts `processDefined === false`. The short-circuit is what keeps
+  // the expression unevaluated there. `rejectUnauthorized` is a Node TLS option and means nothing
+  // to a browser socket anyway.
+  const insecureTLS = isNode && process.env.NODE_TLS_REJECT_UNAUTHORIZED === "0";
+
   const openSocket = (state) => {
-    const socket = io.connect(namespace, { path });
+    const socket = io.connect(namespace, {
+      path,
+      ...(insecureTLS ? { rejectUnauthorized: false } : {}),
+    });
 
     socket.onAny((name, payload) => {
       const event = { id: payload.id, name, data: payload.data, type: payload.type };

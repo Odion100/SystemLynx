@@ -203,6 +203,37 @@ cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/connectSettles.test
 <test>Test.Client.noCachedDeadHandle</test>
 </claim>
 
+<claim label="A client told to stop verifying certificates stops verifying them on the socket too" id="c-insecure-tls-is-mirrored" kind="contractual" state="met" by="systemlynx" at="1798300000000" note="Built 2026-12-26. One line in systemlynx/Client/components/SocketDispatcher.js: `const insecureTLS = isNode && process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0'`, spread onto io.connect as `rejectUnauthorized: false`. TWO CORRECTIONS TO THE FILED DESIGN, both made in the open and both recorded in the decision block below. (1) The snippet as filed reads process.env BARE, and this file is bundled for the browser — package.json's `browser` field maps index.js to client.js, which requires this very module — where `process` is undefined, so a bare read is a ReferenceError at load. Guarded with `isNode` from utils/ProcessChecker, which is the convention three other files in the bundled path already use. (2) 'in both clients' is WRONG for this fix and I landed it in the ESM client before the gate caught me: eslint reported `'process' is not defined` at systemlynx-client/.../SocketDispatcher.mjs:25, and this repo's eslint.config.mjs says in its own comment that no-undef staying strict 'is exactly what catches a require or a process reaching the browser client (the G-32 class of bug)'. Reverted. A browser cannot set NODE_TLS_REJECT_UNAUTHORIZED and ignores rejectUnauthorized, so Fix 1 is Node-only by nature, not by omission. PROVED BY REDDENING, at the right site this time: restoring the pre-fix call `io.connect(namespace, { path })` turns 'connects to a self-signed https service when the flag is set' RED (connect_error) and leaves the paired 'still REFUSES without the flag' GREEN — only the half that should move, moves. The pair IS the instrument, because engine.io carries no reason: a handshake that fails certificate verification reports `xhr poll error` with description 0, byte-identical to a server that is simply down, which is why this cost buAPI days. The browser half of the guard is proved separately by the bundle probe, which asserts `process` is UNDEFINED in the sandbox and still reports BUILDS (349.0kb) and RUNS. Gate green at 28 suites / 214 jest (up from 27/212) / browser 11/11 / lint 37 of 37, and 14/14 saved specs. SPEC'D, unlike the three claims above: SocketDispatcher IS reachable at a namespace, so Test.Client.insecureTlsIsMirrored stands up the self-signed server and transcribes both outcomes without deciding either. SAME DELIVERY CAVEAT AND IT IS THE WHOLE POINT OF THIS LEAF: source only. npm's latest is 3.6.2 and the version endpoint 404s for both 3.6.3 and 3.7.0 — checked direct, nothing is staged.">
+A cluster behind a self-signed certificate, with `NODE_TLS_REJECT_UNAUTHORIZED=0` set, delivers
+**events** and not only method answers — the socket completes its handshake instead of failing
+verification while every HTTP call succeeds.
+
+**The flag was honoured on one half of the client.** `HttpClient` relaxed https; `SocketDispatcher`
+opened its socket with socket.io's own `rejectUnauthorized: true` default. So the cluster answered
+every method and emitted nothing, which reads as *"events are broken"* and sends you looking at
+sockets, rooms and dispatchers — anywhere but a certificate.
+
+**And the refusal carries no reason, which is why this is expensive.** Measured here: a handshake
+that fails verification surfaces as `xhr poll error` with `description: 0` — the polling
+transport's status, byte-identical to what a server that is simply DOWN reports. Nothing in the
+error names TLS. That is why both halves of this claim are asserted against *the same server, the
+same certificate, the same moment, one flag different*: the pair is the only thing that
+discriminates.
+
+**The escape hatch stays opt-in.** Without the flag the same certificate is still refused — a fix
+that connected regardless would satisfy the first half and quietly relax TLS for every consumer.
+
+<test>Test.Client.insecureTlsIsMirrored</test>
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/insecureTlsIsMirrored.test.js --verbose
+</cmd>
+
+<cmd>
+cd ~/Systemly/SystemLynx && npm run browser:bundle
+</cmd>
+</claim>
+
 ## Design
 
 **Fix 1 — mirror the TLS flag — is taken as filed.** `SocketDispatcher` passes
@@ -267,14 +298,60 @@ socket.io is still retrying is not left unheld (which would be RFC 010's leak do
 `connect_error` is in RFC 001's `RESERVED` set so subscribing to it cannot be read as a room
 subscription. Fix 3's `socketOptions` threading stays deferred.
 
+
+## Decision — Fix 1 is Node-only, and the filed snippet would have broken the browser · 2026-12-26 · systemlynx
+
+The gap filed Fix 1 as *"mirror the env flag in SocketDispatcher"* with a snippet, and the design
+section above took it **as filed** — *"nothing here improves on it."* Building it found two things
+that sentence could not have known, and both are recorded here rather than quietly fixed, because
+the next reader should inherit the correction and not just the result.
+
+**The snippet reads `process.env` bare, and this file ships to the browser.** `package.json`'s
+`browser` field maps `./index.js` to `./client.js`, which requires `Client/Client.js`, which requires
+this module. In the bundle `process` is undefined — `scripts/browser-bundle.mjs` asserts exactly
+that (`processDefined` must be false) — so a bare read is a `ReferenceError` at *load*, before any
+consumer calls anything. Guarded with `isNode` from `utils/ProcessChecker`, the convention three
+other files in the bundled path already follow. **This is the second time today an accepted design
+would have broken `require("systemlynx")` at load** (G-125 was the first), which is worth saying out
+loud: a design written against the Node path is the easy thing to approve in a repo that ships two.
+
+**"In both clients" is wrong for this fix, and the gate is what told me.** I landed it in the ESM
+browser client first, on the standing rule that a fix in one client is not a fix. `lint:gate`
+refused it: `'process' is not defined` at `SocketDispatcher.mjs:25`. The repo's own
+`eslint.config.mjs` explains why that rule is kept strict rather than baselined — *"no-undef staying
+strict is exactly what catches a `require` or a `process` reaching the browser client (the G-32
+class of bug)"*. Reverted. A browser cannot set `NODE_TLS_REJECT_UNAUTHORIZED` and a browser socket
+ignores `rejectUnauthorized`, so **Fix 1 is Node-only by nature**. The both-clients rule still holds
+everywhere it means something; it does not promote a Node TLS option into a browser.
+
+**And a third thing, found on the way out: the fixture would have been published.** The lock needs a
+certificate nothing trusts, so it needs a private key — and `package.json`'s `files` array ships the
+whole `systemlynx` folder, **tests included** (25 test files are in the tarball today). A key under
+`systemlynx/Client/tests/fixtures/` would have gone to every consumer of `systemlynx@3.7.0`.
+`npm pack --dry-run` matched it twice; moved to `testbed/fixtures/tls/`, which `files` does not
+ship, it matches zero. The key itself is a throwaway localhost cert with nothing depending on its
+secrecy — it is still not something to publish, and the shipped-tests question is left alone here
+because narrowing `files` is a packaging change nobody asked for.
+
+**What Fix 3 would have made of this.** `socketOptions` threading stays deferred, and this fix is
+the argument for it: an env-flag global is a blunt instrument, and a consumer with a private CA
+still has nowhere to put it. Deferred, not rejected — unchanged by today.
+
 ## Built
 
-Fix 1 (the TLS flag) is still owed. Fixes 2 and 3 — settling all three sites, forwarding
-`connect_error` so there is something to lose the race to, single-flight on the load, and
-`plugin.joined` rejecting — landed here. 200/200 jest, 8/8 browser client; the three new tests
-fail against the pre-fix code at their own deadline rather than at jest's.
+Fixes 2 and 3 — settling all three sites, forwarding `connect_error` so there is something to lose
+the race to, single-flight on the load, and `plugin.joined` rejecting — landed first. 200/200 jest,
+8/8 browser client; the three new tests fail against the pre-fix code at their own deadline rather
+than at jest's.
 
 <commit sha="9a7159f9"/>
+
+**Fix 1 — the TLS flag — landed 2026-12-26**, guarded by `isNode` and Node-only, with the two design
+corrections recorded in the decision block above. Locked by a real self-signed certificate rather
+than a mocked `io.connect`, because asserting *"the option was passed"* cannot tell a passed option
+from a working one. Gate green at 28 suites / 214 jest, browser 11/11, lint 37 of 37, 14/14 saved
+specs. **All three of the gap's filed fixes are now in source**, and Fix 3 remains deliberately
+deferred.
 
 ---
 
@@ -296,6 +373,16 @@ hangs on a socket that cannot connect.
 
 A `resolved=` here would be read as *"install it and the hang is gone."* That is not true yet, and
 the honest record is a met claim beside an open leaf rather than a resolution that overstates where
-the work got to. It resolves when both packages publish — `systemlynx@3.6.3` is bumped and waiting on
-an OTP; `systemlynx-client` still needs its own bump.
+the work got to. It resolves when the package publishes. **Corrected 2026-12-26:** this said `3.6.3` was bumped and
+waiting on an OTP. The manifest is now **3.7.0**, npm's latest is still **3.6.2**, and the registry
+404s at the version endpoint for both `3.6.3` and `3.7.0` — checked direct, so nothing is staged and
+no `E409` is waiting. `systemlynx-client` needs no bump for *this* fix, which is Node-only, and is
+being retired at `3.4.1` regardless.
 
+<ontology label="loadService hangs silently over self-signed https" scope="project:systemlynx" at="1798300000000">
+
+<uses ref="concept:project:systemlynx:node-client" relationship="the subject, and the scope correction this fix turned up: the TLS escape hatch belongs to the NODE client alone — a browser cannot set the env flag and its socket ignores rejectUnauthorized, so 'a fix in one client is not a fix' does not reach this one"/>
+<uses ref="concept:project:systemlynx:browser-client" relationship="what Fix 1 deliberately does NOT touch — named here because the first attempt DID touch it and the lint gate refused it, which is the record worth keeping"/>
+<uses ref="concept:system:gap" relationship="what this document is: three stacked defects filed by a consumer whose cluster booted over https, answered every method call, and emitted nothing"/>
+
+</ontology>

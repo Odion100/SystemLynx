@@ -30,6 +30,10 @@ const { createApp, createClient, LoadBalancer, createLoadBalancer } = require(".
 const systemview = require("systemview-plugin");
 const path = require("path");
 const HttpClientForDoors = require("../systemlynx/HttpClient/HttpClient")();
+const fs = require("fs");
+const https = require("https");
+const { Server: SocketServer } = require("socket.io");
+const SocketDispatcherForDoors = require("../systemlynx/Client/components/SocketDispatcher");
 
 const SERVICE_ID = "Test";
 const PORT = Number(process.env.PORT) || 6320;
@@ -83,6 +87,35 @@ async function deadSocketPeer() {
     const s = app.listen(port, () => resolve(s));
   });
   return { url, port, deadSocketPort, close: () => new Promise((r) => server.close(r)) };
+}
+
+// Stands up a socket server behind a certificate NOTHING TRUSTS. The cert is a committed fixture
+// (CN=localhost, self-signed, 100-year expiry) kept under testbed/ — which `files` does not ship —
+// because generating one per call would make the
+// door's own setup the slowest and least reliable thing in it. This is what G-31 defect 1 needs
+// and what the dead-socket peer above deliberately does not have: there, the socket port is
+// silent; here it answers and the HANDSHAKE is what fails.
+async function selfSignedSocketPeer() {
+  const port = takePort();
+  const route = "/events";
+  const socketPath = "/tls-namespace";
+  const dir = path.join(__dirname, "fixtures/tls");
+  const server = https.createServer({
+    key: fs.readFileSync(path.join(dir, "self-signed.key.pem")),
+    cert: fs.readFileSync(path.join(dir, "self-signed.cert.pem")),
+  });
+  const io = new SocketServer(server, { path: socketPath });
+  io.of(route).on("connection", () => {});
+  await new Promise((resolve) => server.listen(port, resolve));
+  return {
+    namespace: `https://localhost:${port}${route}`,
+    socketPath,
+    port,
+    close: async () => {
+      io.close();
+      await new Promise((r) => server.close(r));
+    },
+  };
 }
 
 // ── Test.Client ──────────────────────────────────────────────────────────────────────────────
@@ -180,6 +213,69 @@ function Client() {
     if (App && App.close) await new Promise((r) => App.close(r)); // the peer goes silent
     const afterSilence = await settled(Promise.resolve(svc.Door.fine()), 8000);
     return { reachable, afterSilence };
+  };
+
+  // G-31 Fix 1 · c-insecure-tls-is-mirrored. Opens the SAME server, with the SAME certificate,
+  // twice — once with NODE_TLS_REJECT_UNAUTHORIZED=0 and once without. Reports both words and
+  // decides neither: a door that returned "mirrored: true" would have moved the judgment inside
+  // the thing being judged, and the pair is the only thing here that discriminates, because a
+  // failed handshake is reported by engine.io as `xhr poll error` — byte-identical to a server
+  // that is simply down.
+  this.insecureTlsIsMirrored = async function () {
+    const peer = await selfSignedSocketPeer();
+    const open = (insecure) => {
+      const previous = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+      if (insecure) process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+      else delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+      try {
+        return new SocketDispatcherForDoors({
+          namespace: peer.namespace,
+          socketPath: peer.socketPath,
+        });
+      } finally {
+        if (previous === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+        else process.env.NODE_TLS_REJECT_UNAUTHORIZED = previous;
+      }
+    };
+    const outcomeOf = (dispatcher) =>
+      new Promise((resolve) => {
+        const timer = setTimeout(() => resolve({ outcome: "NEVER SETTLED" }), DEADLINE);
+        dispatcher.on("connect", () => {
+          clearTimeout(timer);
+          resolve({ outcome: "connected" });
+        });
+        dispatcher.on("connect_error", (err) => {
+          clearTimeout(timer);
+          resolve({ outcome: "connect_error", message: (err && err.message) || String(err) });
+        });
+      });
+    const dispatchers = [];
+    try {
+      const withFlag = open(true);
+      dispatchers.push(withFlag);
+      const set = await outcomeOf(withFlag);
+      const withoutFlag = open(false);
+      dispatchers.push(withoutFlag);
+      const unset = await outcomeOf(withoutFlag);
+      return {
+        certificate: "self-signed, CN=localhost, trusted by nothing",
+        withFlagSet: set.outcome,
+        withFlagUnset: unset.outcome,
+        // The masked reason, reported so a reader can see WHY the pair is the instrument.
+        unsetMessage: unset.message || null,
+        port: peer.port,
+      };
+    } finally {
+      dispatchers.forEach((d) => {
+        try {
+          d.disconnect();
+          d.destroy();
+        } catch {
+          /* a socket that never connected still has to be let go */
+        }
+      });
+      await peer.close();
+    }
   };
 }
 

@@ -1,0 +1,54 @@
+[
+ {
+  "title": "`c-insecure-tls-is-mirrored` — G-31 Fix 1 — A client told to stop verifying certificates stops verifying them on the SOCKET too, so a self-signed cluster delivers events and not only method answers",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Client",
+   "methodName": "insecureTlsIsMirrored"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Client",
+     "methodName": "insecureTlsIsMirrored"
+    },
+    "title": "The same server, the same untrusted certificate, opened twice — connected with NODE_TLS_REJECT_UNAUTHORIZED=0 and refused without it. BOTH halves are asserted because neither alone discriminates: a client that connected regardless would satisfy the first and silently relax TLS for everybody, and engine.io reports the refusal as `xhr poll error`, which is byte-identical to a server that is simply down",
+    "savedEvaluations": [
+     {
+      "namespace": "results.withFlagSet",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "connected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.withFlagUnset",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "connect_error"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.certificate",
+      "expected_type": "string",
+      "validations": [],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]
