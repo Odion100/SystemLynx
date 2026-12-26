@@ -1,0 +1,92 @@
+[
+ {
+  "title": "`c-an-evicted-member-returns` \u2014 a member evicted by one blip is RE-ADMITTED when it comes back heartbeating, instead of being held out of its own registry forever \u2014 and a member that is genuinely gone still gets No live members",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "LoadBalancer",
+   "methodName": "anEvictedMemberReturns"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "LoadBalancer",
+     "methodName": "anEvictedMemberReturns"
+    },
+    "title": "Register a member, compose it, take it away for exactly one gatherMembers fetch, then bring it back on the same url heartbeating \u2014 relayed by buAPI, whose registry host lost its own row when a PEER restarted while the host answered its own door throughout. Both halves asserted: it must compose again AND the window where it was genuinely absent must still refuse, because 'never evict' would satisfy the first half and break the second",
+    "savedEvaluations": [
+     {
+      "namespace": "results.whileUp",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "composed"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.whileDown",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "no-live-members"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.afterItReturns",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "composed"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.membersAfterReturn",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.ownDoorAnswers",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.heartbeatRecorded",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

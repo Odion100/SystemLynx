@@ -369,6 +369,101 @@ function Balancer() {
   // so attempts land near t=0, t=1000 and t=3000, and coming up at ~1200ms means the third
   // attempt is the one that finds it. A fresh balancer per call, so this door stays
   // order-independent like the rest of the file.
+  // RELAYED BY buAPI 2026-12-26 — the registry host lost its OWN row when a PEER restarted, while
+  // the host never restarted, answered its own door throughout, and the other four peers kept their
+  // rows. Their handbook records the OPPOSITE race (a peer booting before the host) with the
+  // identical tell, and they asked whether it is one mechanism. It is, and the direction is
+  // irrelevant — this door is the proof.
+  //
+  // EVICTION IS PERMANENT AND THERE IS NO RE-ADMISSION. `gatherMembers` drops a member on ONE
+  // failed connectionData fetch (or a stale heartbeat) with
+  // `service.members = service.members.filter(...)`. The only path back in is `Tentacle.register`,
+  // and its only caller is clone.js's boot IIFE — a boot that already happened. The 10s heartbeat
+  // keeps arriving and writes `Tentacle.loads` ({load, seen}), which is NOT membership, so the LB
+  // can hold a live, freshly-heartbeating, reachable member out of its own registry forever.
+  //
+  // That is why the only remedy anyone finds is "restart it", and why a remedy phrased as "restart
+  // that peer" is incomplete: whoever's fetch blips is evicted, host or peer alike.
+  this.anEvictedMemberReturns = async function () {
+    const lbPort = takePort();
+    const memberPort = takePort();
+    const serviceId = "Evicted";
+    const memberUrl = `http://localhost:${memberPort}/member`;
+
+    const LB = createLoadBalancer();
+    let member = null;
+    const standMemberUp = async () => {
+      const App = createApp();
+      App.module("Own", function () {
+        this.ping = function () {
+          return { pong: true };
+        };
+      });
+      await new Promise((r) => App.startService({ route: "member", port: memberPort }).on("ready", r));
+      return App;
+    };
+    // HttpClient REJECTS A 404-WITH-BODY AS THE BODY ITSELF — `{message, route}`, with no status
+    // anywhere on it (measured). So "the LB refused by name" and "the connection failed" are told
+    // apart by the body's shape, not by a code, and the door must say WHICH it saw rather than
+    // flattening both to "unreachable".
+    const readRoute = async () => {
+      try {
+        const d = await HttpClientForDoors.request({ url: `http://localhost:${lbPort}/${serviceId}` });
+        return d && d.discovery ? "composed" : "answered-but-not-discovery";
+      } catch (e) {
+        if (e && typeof e.message === "string" && /No live members for/.test(e.message))
+          return "no-live-members";
+        return `failed: ${(e && e.message) || e}`;
+      }
+    };
+
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await LB.startService({ route: "evlb", port: lbPort });
+      member = await standMemberUp();
+      await LB.Tentacle.register({ url: memberUrl, serviceId });
+
+      const whileUp = await readRoute();
+
+      // ONE blip — the member goes away just long enough for a single gatherMembers fetch to fail.
+      await new Promise((r) => member.close(r));
+      member = null;
+      const whileDown = await readRoute();
+
+      // It comes back on the SAME url, and heartbeats, exactly as a restarted peer does.
+      member = await standMemberUp();
+      LB.Tentacle.report({ location: memberUrl, load: 0 });
+      const ownDoorAnswers = await (async () => {
+        try {
+          await HttpClientForDoors.request({ url: memberUrl });
+          return true;
+        } catch {
+          return false;
+        }
+      })();
+      const afterItReturns = await readRoute();
+
+      const svc = LB.Tentacle.services.find((x) => x.serviceId === serviceId);
+      const heard = LB.Tentacle.loads.get(memberUrl);
+
+      return {
+        whileUp,
+        whileDown,
+        afterItReturns,
+        // The member is demonstrably alive and the LB has demonstrably heard from it...
+        ownDoorAnswers,
+        heartbeatRecorded: !!(heard && heard.seen),
+        // ...and it is still not a member.
+        membersAfterReturn: svc ? svc.members.length : null,
+      };
+    } finally {
+      console.warn = warn;
+      if (member && member.close) await new Promise((r) => member.close(r));
+      if (LB && LB.close) await new Promise((r) => LB.close(r));
+    }
+  };
+
   this.cloneJoinSurvivesABootRace = async function () {
     const lbPort = takePort();
     const ownPort = takePort();

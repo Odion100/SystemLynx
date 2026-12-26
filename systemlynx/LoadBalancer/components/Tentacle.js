@@ -26,6 +26,11 @@ module.exports = function Tentacle(server) {
   Tentacle.policy = "round-robin"; // "round-robin" | "least-load"
   Tentacle.heartbeatTTL = 30000; // ms; evict a location that stops heartbeating (0 = off)
   Tentacle.lbBase = null; // this LoadBalancer's own base URL, learned from the first request
+  // location -> serviceId, written at registration and NEVER deleted on eviction. Eviction used to
+  // be terminal purely because this was not remembered: `register` is the only way into
+  // `service.members`, and its only caller is clone.js's boot IIFE — a boot that already happened.
+  // Keeping the membership is what lets a live member be re-admitted without one.
+  Tentacle.memberships = new Map();
 
   const delegated = new Map(); // key  -> expiry timestamp
   const leaders = new Map(); // role -> { holderId, expiry }
@@ -74,6 +79,35 @@ module.exports = function Tentacle(server) {
   // Fetch every member's live connectionData, evicting stale (stopped heartbeating) and dead
   // (unreachable) members along the way. Returns the surviving [{ location, connData }].
   const gatherMembers = async (service) => {
+    // RE-ADMIT A MEMBER THAT IS DEMONSTRABLY ALIVE. Relayed by buAPI 2026-12-26 and reproduced
+    // here: eviction was PERMANENT. One failed connectionData fetch — a single blip during a
+    // restart storm — dropped a member, and nothing ever put it back, because `register` is the
+    // only way in and clone.js calls it once at boot. The 10s heartbeat kept arriving and kept
+    // writing `Tentacle.loads` ({load, seen}), which is not membership, so the balancer could hold
+    // a live, reachable, freshly-heartbeating service out of its own registry forever and answer
+    // `No live members for /X` the whole time.
+    //
+    // That is why the only remedy anyone ever found was "restart it", and why phrasing the remedy
+    // as "restart that PEER" was incomplete: whoever's fetch blips is evicted, host or peer alike —
+    // the direction never mattered.
+    //
+    // A FRESH HEARTBEAT IS PROOF OF LIFE AND IS THE ONLY TRIGGER. Nothing is trusted on it: the
+    // fetch below still runs and still evicts if the member cannot answer, so a flapping member
+    // costs one request per sweep rather than being believed. A genuinely dead member stops
+    // heartbeating and is never re-admitted, which is the same signal `isStale` already relies on.
+    if (Tentacle.heartbeatTTL) {
+      const now = Date.now();
+      for (const [location, serviceId] of Tentacle.memberships) {
+        if (serviceId !== service.serviceId) continue;
+        if (service.members.includes(location)) continue;
+        const heard = Tentacle.loads.get(location);
+        if (!heard || heard.seen === undefined) continue;
+        if (now - heard.seen > Tentacle.heartbeatTTL) continue;
+        service.members.push(location);
+        Tentacle.emit("new_clone", { url: location, service, reason: "re-admitted" });
+      }
+    }
+
     const stale = service.members.filter(isStale);
     if (stale.length) {
       const staleSet = new Set(stale);
@@ -198,6 +232,8 @@ module.exports = function Tentacle(server) {
       const location = connData.serviceUrl || url;
       const route = `/${id}`;
       let service = Tentacle.services.find((s) => s.serviceId === id);
+
+      Tentacle.memberships.set(location, id);
 
       if (service) {
         // re-admission: a previously evicted (or new) member rejoins this logical service
