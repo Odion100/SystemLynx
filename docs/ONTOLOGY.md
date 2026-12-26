@@ -50,7 +50,6 @@ solved it, and the tell is in the caller, which is a different file nobody opens
 <relation verb="has-part" to="concept:client-module" relationship="loadService hands back one ClientModule per module the service published" />
 <relation verb="has-part" to="concept:socket-dispatcher" relationship="the SocketDispatcher is the Client's socket-facing half, which is what makes module.on work" />
 <relation verb="has-part" to="concept:connection-data" relationship="a Client bootstraps by fetching connectionData from a URL, and everything it builds comes out of that one answer" />
-<relation verb="applies-to" to="concept:version-coupling" relationship="a Client and the Service it loads must be on matching major versions, and nothing says so when they are not" />
 </concept>
 
 <concept id="service" label="Service" docs="corpus:systemlynx:docs/API.md#Service" aliases="SystemLynx Service">
