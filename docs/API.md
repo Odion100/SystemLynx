@@ -1188,6 +1188,45 @@ const data = await HttpClient.request({
 
 ---
 
+### What a rejection actually carries — the `SystemLynxResponded` mark
+
+**On failure you are rejected with the SERVER'S BODY, not with an Error wrapping it.** If the service
+answered `404` with `{ message: "No live members for /X", route: "/X" }`, that object *is* what you
+catch. There is no `status` on it, and no `response` either.
+
+**So the question "did the server answer, or did nothing come back?" is answered by a non-enumerable
+mark, and only by that.**
+
+| what happened | `err.SystemLynxResponded` | also on it |
+|---|---|---|
+| the service ANSWERED — a refusal, a 4xx, a 5xx with a body | `true` | the body's own fields |
+| NOTHING came back — down, refused, unreachable | `undefined` | axios's `code`, e.g. `ECONNREFUSED` |
+
+```js
+try {
+  await HttpClient.request({ url });
+} catch (err) {
+  if (err.SystemLynxResponded) {
+    // it is up and it said no — err is the body it said no with
+  } else {
+    // nothing answered — err.code is the transport failure
+  }
+}
+```
+
+**It is non-enumerable on purpose, and that is the trap.** `Object.keys(err)`, `JSON.stringify(err)`
+and logging the object all hide it, so every casual way of inspecting a rejection says the mark is not
+there. It is there. Read the property directly.
+
+This is the same mark the client's own retry decides on: a response that ARRIVED is an answer and is
+not retried, while a silence is. ([`ServiceRequestHandler.js:176`](../systemlynx/Client/components/ServiceRequestHandler.js))
+
+**Do not branch on a status code here** — there is not one to branch on. A caller that checks
+`err.status` or `err.response.status` finds `undefined` in both rows of that table and cannot tell a
+live service refusing it from a dead one.
+
+---
+
 ### HttpClient.upload(options)
 
 Uploads files using multipart form data. Returns a promise.

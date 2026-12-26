@@ -1,0 +1,103 @@
+[
+ {
+  "title": "`c-a-rejection-says-whether-the-server-answered` \u2014 HttpClient rejects with the SERVER'S BODY and marks it `SystemLynxResponded`, so a caller can tell a live service refusing it from a dead one \u2014 the one thing no status code on that rejection can tell them, because there isn't one",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "HttpClient",
+   "methodName": "rejectionCarriesTheRespondedMark"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "HttpClient",
+     "methodName": "rejectionCarriesTheRespondedMark"
+    },
+    "title": "Two rejections read side by side: a service that ANSWERS 404-with-body, and a port nothing listens on. The mark must be true for the first and absent for the second, the rejection must BE the body, and the absence of any status is asserted too \u2014 because docs/API.md now tells callers not to branch on one, and a consumer very nearly did",
+    "savedEvaluations": [
+     {
+      "namespace": "results.answeredOutcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.answeredResponded",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.answeredBodyMessage",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "No live members for /X"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.answeredStatus",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "absent"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.answeredVisibleKeys",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "message,route"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.silentOutcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.silentResponded",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

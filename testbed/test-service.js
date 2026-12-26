@@ -350,6 +350,67 @@ function App_() {
   };
 }
 
+// ── Test.HttpClient ──────────────────────────────────────────────────────────────────────────
+function Http() {
+  // THE REJECTION CONTRACT, LOCKED — because `docs/API.md` now documents it and NOTHING tested it.
+  // A refactor could drop the mark and only the documentation would be wrong, which is the exact
+  // shape of documentation, spec and functionality quietly disagreeing.
+  //
+  // On failure HttpClient rejects with the SERVER'S BODY, not an Error wrapping it — no `status`,
+  // no `response`. So "the service answered and said no" versus "nothing came back" is answered by
+  // the NON-ENUMERABLE `SystemLynxResponded` mark and by nothing else. Non-enumerable is the trap:
+  // Object.keys, JSON.stringify and logging the object all hide it, so every casual inspection says
+  // the mark is absent. I read it as absent myself and relayed that to a consumer before checking.
+  //
+  // It is the same mark the client's own retry decides on — an answer is not retried, a silence is —
+  // so dropping it would silently turn every refusal back into a retried request.
+  this.rejectionCarriesTheRespondedMark = async function () {
+    const port = takePort();
+    const deadPort = takePort(); // nothing ever listens here
+    const app = express();
+    app.get("/refuse", (req, res) =>
+      res.status(404).json({ message: "No live members for /X", route: "/X" })
+    );
+    const server = await new Promise((resolve) => {
+      const sv = app.listen(port, () => resolve(sv));
+    });
+
+    const read = async (url) => {
+      try {
+        await HttpClientForDoors.request({ url });
+        return { outcome: "resolved" };
+      } catch (e) {
+        return {
+          outcome: "rejected",
+          responded: e && e.SystemLynxResponded,
+          // The body's own fields come through — this is the body, not a wrapper around it.
+          bodyMessage: (e && e.message) || null,
+          // What a caller would WRONGLY branch on, recorded so the doc's warning is checkable.
+          status: (e && e.status) === undefined ? "absent" : e.status,
+          // And the proof that the mark is invisible to every casual inspection.
+          visibleKeys: e ? Object.keys(e).join(",") : "",
+        };
+      }
+    };
+
+    try {
+      const answered = await read(`http://localhost:${port}/refuse`);
+      const silent = await read(`http://localhost:${deadPort}/nothing`);
+      return {
+        answeredOutcome: answered.outcome,
+        answeredResponded: answered.responded === true,
+        answeredBodyMessage: answered.bodyMessage,
+        answeredStatus: answered.status,
+        answeredVisibleKeys: answered.visibleKeys,
+        silentOutcome: silent.outcome,
+        silentResponded: silent.responded === undefined,
+      };
+    } finally {
+      await new Promise((r) => server.close(r));
+    }
+  };
+}
+
 // ── Test.LoadBalancer ────────────────────────────────────────────────────────────────────────
 function Balancer() {
   // G-31 · the THIRD site of one expression. The same `on("connect", resolve)` with no reject path
@@ -600,7 +661,8 @@ async function main() {
     .module("Client", Client)
     .module("App", App_)
     .module("LoadBalancer", Balancer)
-    .module("Browser", Browser);
+    .module("Browser", Browser)
+    .module("HttpClient", Http);
 
   // `specs` is what makes this service TESTABLE rather than merely callable — it names the store a
   // saved spec is collected from, and its absence is why this repo's `specs/tests` sat empty with
