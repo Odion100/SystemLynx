@@ -121,4 +121,5 @@ green at 24 suites / 204 tests with this in place.
 <cmd>
 cd ~/Systemly/SystemLynx && npx jest systemlynx/App/tests/appWebSocketIsLive.test.js --forceExit
 </cmd>
+<test>Test.App.webSocketIsLive</test>
 </claim>

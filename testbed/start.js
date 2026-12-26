@@ -34,4 +34,5 @@ setTimeout(() => {
   run("games.js", { PORT: "6310" });
   run("games.js", { PORT: "6311" }); // a 2nd Games clone → the LB balances across them
   run("users.js");
+  run("test-service.js"); // the doors the framework's own behaviour had none of (dev only)
 }, 1500);

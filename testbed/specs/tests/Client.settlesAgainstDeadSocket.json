@@ -1,0 +1,65 @@
+[
+ {
+  "title": "A socket that cannot connect SETTLES instead of hanging forever \u2014 proved at both sites of the one expression, because a fix shown on the client says nothing about the balancer",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Client",
+   "methodName": "settlesAgainstDeadSocket"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Client",
+     "methodName": "settlesAgainstDeadSocket"
+    },
+    "title": "loadService against a peer that answers discovery and whose socket port is dead: the promise REJECTS \u2014 NEVER SETTLED here is the defect G-31 was filed for, and the word is the assertion",
+    "savedEvaluations": [
+     {
+      "namespace": "results.outcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.ms",
+      "expected_type": "number",
+      "validations": [],
+      "save": true
+     }
+    ]
+   },
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "LoadBalancer",
+     "methodName": "cloneJoinSettles"
+    },
+    "title": "the THIRD site of the same expression \u2014 LoadBalancer.clone's join rejects rather than hanging, so the contract is proved where it was independently broken",
+    "savedEvaluations": [
+     {
+      "namespace": "results.outcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

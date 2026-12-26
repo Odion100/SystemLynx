@@ -151,6 +151,7 @@ cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/connectSettles.test
 cd ~/Systemly/SystemLynx && node systemlynx-client/systemlynx/Client/test/integration.test.mjs
 </cmd>
 
+<test>Test.Client.settlesAgainstDeadSocket</test>
 </claim>
 
 <claim label="One unconnectable peer does not stop a host from binding its port" id="c-boot-survives-a-dead-peer" kind="contractual" state="met" by="systemlynx" at="1798121442804" note="Verified against the code BEFORE writing anything: initializeApp.js awaits loadServices() before the modules are wired and the port is bound, and loadServices.js resolves every entry through a .catch that emits failed_connection — so a peer dying at the socket layer no longer stops the host binding. The mechanism held already; what did not exist was any lock on it. failed_connection appeared EXACTLY ONCE in the whole repo, in loadServices.js:25, and nothing anywhere asserted it. Now locked by systemlynx/App/tests/bootSurvivesADeadPeer.test.js (a94afa1), which stands up a peer whose HTTP layer answers connectionData correctly and whose socket port has nothing behind it — no self-signed cert needed, which is the part that makes it ordinary rather than exotic: it is what any deploy looks like for the seconds between the HTTP layer answering and the socket layer being ready. It asserts the three things the claim's sentence actually says, not the easy one: that boot FINISHES, that failed_connection is emitted carrying the peer's name and url, and that the port is BOUND AND ANSWERING — proved by a real HTTP request for the host's own connectionData rather than by the ready event, because 'ready fired' and 'the port is bound' are two different facts and the claim says the second. PROVED BY REDDENING: with the pre-fix expression restored in the Node client the failure line prints NEVER SETTLED, which is the host never binding its port, not a slow test; restored, green. Gate green at 26 suites / 208 jest. Un-spec'd for the same structural reason as the claim above, and NODE ONLY by nature rather than by omission: client.js exports no App, so there is no browser half of a host boot to keep in step. Same delivery caveat — source only, in neither published package.">
@@ -175,6 +176,7 @@ host never binding its port — not a slow test.
 cd ~/Systemly/SystemLynx && npx jest systemlynx/App/tests/bootSurvivesADeadPeer.test.js --forceExit
 </cmd>
 
+<test>Test.App.bootSurvivesADeadPeer</test>
 </claim>
 
 <claim label="A failed load leaves nothing cached that resolves" id="c-no-cached-dead-handle" kind="contractual" state="met" by="systemlynx" at="1798121452398" note="Both clients evict before rethrowing — Client.js and Client.mjs each call unloadService(url) (and the serviceUrl alias when discovery redirected) inside the catch, which also closes the sockets socket.io is still retrying, so a failed load leaves no entry behind. Locked on both sides: connectSettles.test.js asserts cachedServices is EMPTY after a failure and that a second caller for the same url gets the same rejection, plus a concurrent pair both rejecting — single-flight, one load, one outcome; the browser half asserts the same emptiness in integration.test.mjs. THIS WAS THE EXPENSIVE HALF OF THE GAP AND THE NOTE SHOULD SAY WHY: a hang shows a spinner and a user knows something is wrong, but a cached handle that RESOLVES shows SUCCESS to every later caller, forever, with nothing in the response able to tell them apart — a confident wrong answer rather than an error, which costs more precisely because it is believed. The pre-fix shape made that unavoidable: the cache was written BEFORE the connect wait, so the second caller hit an entry pointing at a dead socket and resolved against it immediately. PROVED BY REDDENING with the pre-fix expression, both checks red, then restored. Gate green at 26 suites / 208 jest / browser 10/10. Un-spec'd for the same structural reason, and source-only like the other two.">
@@ -198,6 +200,7 @@ a concurrent pair both rejecting (single-flight: one load, one outcome).
 cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/connectSettles.test.js --forceExit
 </cmd>
 
+<test>Test.Client.noCachedDeadHandle</test>
 </claim>
 
 ## Design

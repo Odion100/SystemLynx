@@ -1,0 +1,92 @@
+[
+ {
+  "title": "A DEFINITIVE REFUSAL REACHES THE CALLER ONCE \u2014 the server-side invocation count is 1, not 1 plus three reconnect-and-retry cycles, which is the only assertion the broken code could not also pass",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Client",
+   "methodName": "definitiveRefusalIsNotRetried"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Client",
+     "methodName": "definitiveRefusalIsNotRetried"
+    },
+    "title": "a 403 with NO BODY on both doors: the caller is rejected and each method ran EXACTLY ONCE \u2014 a check that only read 'the caller got a 403' goes green against the broken code, because it did get it, three reconnects later",
+    "savedEvaluations": [
+     {
+      "namespace": "results.refuse",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.refuseUpload",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.refuseCalls",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.refuseUploadCalls",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.fine",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "resolved"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.fineCalls",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

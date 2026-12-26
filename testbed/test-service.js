@@ -1,0 +1,310 @@
+// testbed/test-service.js — THE DOOR THE FRAMEWORK'S OWN BEHAVIOUR HAD NONE OF.
+//
+//   node testbed/test-service.js            # or it comes up with `npm run testbed`
+//
+// WHY THIS EXISTS. Six gap claims (G-31 ×3, G-103 ×2, G-104 ×1) declare `kind="contractual"`,
+// which owes a `<test/>` or a `<run>` — a check at a dialable namespace that the change loop
+// re-runs. Every one of them was marked met on a `<cmd>` pointing at a jest file instead: the
+// check existed and the ADDRESS did not, so each read `met` and `no spec` at the same time.
+//
+// The subjects are in-process library code — a Client that must settle, an App that must boot past
+// a dead peer, a WebSocket handle that must read live. Nothing hosts them, so nothing could dial
+// them. This file hosts them.
+//
+// WHY A SERVICE AND NOT THE PLUGIN MODULE. The systemview-plugin's `module:` option mounts helpers
+// on `<Service>.Plugin`, and that is the right seam for FACILITATORS — seeding a world, clearing a
+// scope. It is the wrong seam for these, because here the probe IS the subject: a facilitator that
+// performs the thing under test is the failed shape ("the facilitator is never the PROBE"). So
+// these are real doors on a real service, named `Test` so the pile stays countable.
+//
+// WHAT A METHOD HERE MAY DO: call, read, count, and hand back what it saw. NOTHING HERE DECIDES
+// WHETHER THE ANSWER IS GOOD — no method returns a boolean meaning "passed". The moment a door
+// judges, the judgment has moved inside the thing being judged, and a red stops telling you which
+// half broke. The assertions live in the specs under `testbed/specs/tests/`.
+//
+// Each method stands up its own throwaway fixture and tears it down inside the call, so the doors
+// are order-independent and leave nothing behind for the next caller to trip on.
+
+const express = require("express");
+const { createApp, createClient, LoadBalancer } = require("../index.js");
+const systemview = require("systemview-plugin");
+const path = require("path");
+
+const SERVICE_ID = "Test";
+const PORT = Number(process.env.PORT) || 6320;
+const HUB = process.env.SYSTEMVIEW_HOST || "http://localhost:3000/systemview/api";
+
+// A PORT BAND OF ITS OWN. The jest suites use 58xx; these use 59xx, so a saved spec and
+// `npm test` can run at the same time without fighting over a listener.
+let nextPort = 5901;
+const takePort = () => nextPort++;
+
+// THE TIMEOUT IS THE ASSERTION, and it is deliberately OURS. Left to a runner's own deadline a
+// never-settling promise reads "slow"; measured here it reads NEVER SETTLED, which is the actual
+// defect G-31 was filed for. A door reports the word — the spec is what calls it a failure.
+const DEADLINE = 3000;
+const settled = (p, deadline = DEADLINE) =>
+  Promise.race([
+    p.then(
+      () => "resolved",
+      () => "rejected",
+    ),
+    new Promise((r) => setTimeout(() => r("NEVER SETTLED"), deadline)),
+  ]);
+
+// Stands up an HTTP peer that answers DISCOVERY correctly and points its socket at a port nothing
+// is listening on. No certificate and no TLS needed: any host whose HTTP layer answers before its
+// socket layer is ready produces this, which is to say any deploy.
+async function deadSocketPeer() {
+  const port = takePort();
+  const deadSocketPort = takePort(); // nothing ever listens here
+  const url = `http://localhost:${port}/api`;
+  const app = express();
+  app.get("/api", (req, res) =>
+    res.json({
+      serviceUrl: url,
+      host: "localhost",
+      port: deadSocketPort,
+      route: "api",
+      namespace: `ws://localhost:${deadSocketPort}/api`,
+      socketPath: "/api/socket.io",
+      modules: [
+        {
+          name: "M",
+          route: "/api/M",
+          namespace: `ws://localhost:${deadSocketPort}/api/M`,
+          methods: [{ fn: "ping", method: "post" }],
+        },
+      ],
+    }),
+  );
+  const server = await new Promise((resolve) => {
+    const s = app.listen(port, () => resolve(s));
+  });
+  return { url, port, deadSocketPort, close: () => new Promise((r) => server.close(r)) };
+}
+
+// ── Test.Client ──────────────────────────────────────────────────────────────────────────────
+function Client() {
+  // G-31 · c-connect-settles. Reports the WORD, not a verdict.
+  this.settlesAgainstDeadSocket = async function () {
+    const peer = await deadSocketPeer();
+    const started = Date.now();
+    try {
+      const outcome = await settled(createClient().loadService(peer.url));
+      return { outcome, ms: Date.now() - started, deadSocketPort: peer.deadSocketPort };
+    } finally {
+      await peer.close();
+    }
+  };
+
+  // G-31 · c-no-cached-dead-handle. A failed load must leave NO entry a later caller resolves
+  // against — so the observation is the SECOND caller's outcome, taken against the same url.
+  // CORRECTED after falsification: the first version used a FRESH createClient() per load, and the
+  // cache is per-client — so no second client could ever observe the first one's entry. It stayed
+  // GREEN with the eviction guard deleted, which is an assertion proving nothing. ONE client, and
+  // the cache itself is the observation: a hang shows a spinner, but a cached handle that RESOLVES
+  // shows success to every later caller forever with nothing able to tell.
+  this.noCachedDeadHandle = async function () {
+    const peer = await deadSocketPeer();
+    const client = createClient();
+    try {
+      const first = await settled(client.loadService(peer.url));
+      const cachedKeys = Object.keys(client.cachedServices || {});
+      const second = await settled(client.loadService(peer.url));
+      return { first, cachedKeys, cachedCount: cachedKeys.length, second };
+    } finally {
+      await peer.close();
+    }
+  };
+
+  // G-103 · c-an-answer-is-not-retried. THE OBSERVATION IS A COUNT OF SERVER-SIDE INVOCATIONS,
+  // which is the only unambiguous one: a retry re-sends the request, so the method runs again.
+  // Broken this reads 4 (the call plus three reconnect-and-retry cycles); fixed it reads 1. A
+  // check that only read "the caller got a 403" passes against the broken code, because it did.
+  this.definitiveRefusalIsNotRetried = async function () {
+    const port = takePort();
+    const url = `http://localhost:${port}/refuser`;
+    const calls = { refuse: 0, refuseUpload: 0, fine: 0 };
+    const App = createApp();
+    App.module("Door", function () {
+      // A refusal with NO BODY — the shape that has nowhere to carry the service marker.
+      this.refuse = async function () {
+        calls.refuse++;
+        this.res.status(403).end();
+      };
+      this.refuseUpload = async function () {
+        calls.refuseUpload++;
+        this.res.status(403).end();
+      };
+      this.fine = async function () {
+        calls.fine++;
+        return { ok: true };
+      };
+    });
+    await new Promise((r) => App.startService({ route: "refuser", port }).on("ready", r));
+    try {
+      const svc = await createClient().loadService(url);
+      const fine = await settled(Promise.resolve(svc.Door.fine()), 8000);
+      const refuse = await settled(Promise.resolve(svc.Door.refuse()), 8000);
+      const refuseUpload = await settled(Promise.resolve(svc.Door.refuseUpload()), 8000);
+      return {
+        fine,
+        refuse,
+        refuseUpload,
+        fineCalls: calls.fine,
+        refuseCalls: calls.refuse,
+        refuseUploadCalls: calls.refuseUpload,
+      };
+    } finally {
+      if (App && App.close) await new Promise((r) => App.close(r));
+    }
+  };
+
+  // G-103 · c-a-silence-is-still-retried. The INVERSE of the one above, and it is why that fix is
+  // not "stop retrying": a peer that answered and then went away must STILL be reconnected for,
+  // and must still end in a rejection rather than hanging.
+  this.silenceIsStillRetried = async function () {
+    const port = takePort();
+    const url = `http://localhost:${port}/vanisher`;
+    const App = createApp();
+    App.module("Door", function () {
+      this.fine = async function () {
+        return { ok: true };
+      };
+    });
+    await new Promise((r) => App.startService({ route: "vanisher", port }).on("ready", r));
+    const svc = await createClient().loadService(url);
+    const reachable = await settled(Promise.resolve(svc.Door.fine()), 8000);
+    if (App && App.close) await new Promise((r) => App.close(r)); // the peer goes silent
+    const afterSilence = await settled(Promise.resolve(svc.Door.fine()), 8000);
+    return { reachable, afterSilence };
+  };
+}
+
+// ── Test.App ─────────────────────────────────────────────────────────────────────────────────
+function App_() {
+  // G-31 · c-boot-survives-a-dead-peer. Two separable observations: `ready` settles, and the host
+  // still BINDS ITS OWN PORT — reported separately because a fix that settled `ready` while
+  // leaving the port unbound would satisfy one and not the other.
+  this.bootSurvivesADeadPeer = async function () {
+    const peer = await deadSocketPeer();
+    const ownPort = takePort();
+    const failures = [];
+    const App = createApp();
+    App.module("Own", function () {
+      this.ping = function () {
+        return { pong: true };
+      };
+    });
+    App.loadService("DeadPeer", peer.url);
+    App.on("failed_connection", (f) => failures.push(f));
+    const ready = new Promise((r) => App.startService({ route: "own", port: ownPort }).on("ready", r));
+    try {
+      const readyOutcome = await settled(ready, 8000);
+      let answered = null;
+      try {
+        const res = await fetch(`http://localhost:${ownPort}/own`);
+        answered = await res.json();
+      } catch (e) {
+        answered = { fetchFailed: String(e && e.message) };
+      }
+      return {
+        readyOutcome,
+        failureCount: failures.length,
+        failureNames: failures.map((f) => f.name),
+        failureUrls: failures.map((f) => f.url),
+        failuresCarryAnError: failures.every((f) => f.err !== undefined),
+        answeredSystemLynxService: answered && answered.SystemLynxService,
+        answeredModuleNames: (answered && answered.modules ? answered.modules : []).map((m) => m.name),
+      };
+    } finally {
+      if (App && App.close) await new Promise((r) => App.close(r));
+      await peer.close();
+    }
+  };
+
+  // G-104 · c-app-hands-out-the-live-socket-server. The defect was a VALUE COPIED before
+  // startService, so the handle read `null` forever. The observation is the handle before and
+  // after, plus whether two reads answer with the same object.
+  this.webSocketIsLive = async function () {
+    const port = takePort();
+    const App = createApp();
+    App.module("Own", function () {
+      this.ping = function () {
+        return { pong: true };
+      };
+    });
+    const before = App.WebSocket;
+    await new Promise((r) => App.startService({ route: "live", port }).on("ready", r));
+    try {
+      const a = App.WebSocket;
+      const b = App.WebSocket;
+      return {
+        beforeIsUndefined: before === undefined,
+        beforeIsNull: before === null,
+        afterType: a === null ? "null" : typeof a,
+        hasEmit: !!(a && typeof a.emit === "function"),
+        hasSockets: !!(a && a.sockets !== undefined),
+        httpServerListening: !!(a && a.httpServer && a.httpServer.listening),
+        stableAcrossReads: a === b,
+      };
+    } finally {
+      if (App && App.close) await new Promise((r) => App.close(r));
+    }
+  };
+}
+
+// ── Test.LoadBalancer ────────────────────────────────────────────────────────────────────────
+function Balancer() {
+  // G-31 · the THIRD site of one expression. The same `on("connect", resolve)` with no reject path
+  // lived in this client, the browser client, and the balancer's clone join — so a fix proved on
+  // one says nothing about the others, which is exactly why this is its own door.
+  this.cloneJoinSettles = async function () {
+    const peer = await deadSocketPeer();
+    const ownPort = takePort();
+    const App = createApp();
+    App.module("Own", function () {
+      this.ping = function () {
+        return { pong: true };
+      };
+    });
+    const plugin = LoadBalancer.clone({ url: peer.url, serviceId: "Joiner" });
+    App.use(plugin);
+    try {
+      await new Promise((r) => App.startService({ route: "joiner", port: ownPort }).on("ready", r));
+      const outcome = await settled(plugin.joined, 8000);
+      return { outcome };
+    } catch (e) {
+      return { outcome: "rejected", duringBoot: String(e && e.message) };
+    } finally {
+      if (App && App.close) await new Promise((r) => App.close(r));
+      await peer.close();
+    }
+  };
+}
+
+async function main() {
+  const App = createApp();
+  App.startService({ route: "test", port: PORT })
+    .module("Client", Client)
+    .module("App", App_)
+    .module("LoadBalancer", Balancer);
+
+  // `specs` is what makes this service TESTABLE rather than merely callable — it names the store a
+  // saved spec is collected from, and its absence is why this repo's `specs/tests` sat empty with
+  // nowhere for a `<test/>` chip to point. The testbed's other services pass no `specs` either;
+  // that is the open half buAPI asked to be pointed at and it is answered here by example.
+  App.use(
+    systemview({
+      connection: HUB,
+      projectCode: "systemlynx",
+      serviceId: SERVICE_ID,
+      specs: path.join(__dirname, "specs"),
+    }),
+  );
+
+  console.log(`[${SERVICE_ID}] :${PORT} — doors for the framework's own behaviour (dev only)`);
+}
+
+main();

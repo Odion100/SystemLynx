@@ -165,6 +165,7 @@ invocations for the call and **5** for the upload. With the fix: **1** each.
 <cmd>
 cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/answerIsNotRetried.test.js --forceExit
 </cmd>
+<test>Test.Client.definitiveRefusalIsNotRetried</test>
 </claim>
 
 <claim label="When a call cannot reach a service at all — the connection refused, the socket erroring — the client still reconnects and retries, and the caller ends up with a rejection rather than a hang" id="c-a-silence-is-still-retried" kind="contractual" state="met" by="systemlynx" at="1798114435934" note="Held, and held deliberately rather than incidentally. `error.response` ABSENT is the one case the retry was always right about, so it is thrown UNMARKED and still reconnects — the fix narrows what counts as a refusal and does not touch what counts as silence. The guard runs on its own service and its own port rather than sharing the refusal fixture, and that distinction was earned by measurement rather than taste: sharing it, this case inherited the broken code's retry storm and read RED against the pre-fix gate for a reason that had nothing to do with silence, which would have made the guard's verdict meaningless in the one direction it exists to measure. Run on its own it passes BEFORE and AFTER the fix — exactly what a guard against over-fixing should do, since the cheap way to satisfy the companion claim is to stop retrying altogether and trade a slow refusal for a brittle client. The assertion is that the call ENDS: rejected, not NEVER SETTLED and not resolved, against a service that went away mid-life. npm run gate green at 25 suites / 207 jest / browser client 8/8.">
@@ -182,4 +183,5 @@ own it passes BEFORE and AFTER the fix, which is exactly what a guard against ov
 <cmd>
 cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/answerIsNotRetried.test.js --forceExit -t "STILL reconnects"
 </cmd>
+<test>Test.Client.silenceIsStillRetried</test>
 </claim>

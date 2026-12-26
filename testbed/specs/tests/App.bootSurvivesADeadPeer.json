@@ -1,0 +1,92 @@
+[
+ {
+  "title": "A host BOOTS AND BINDS ITS OWN PORT even when a peer dies at the socket layer, and says so once by name \u2014 a dependency's failure is not the host's failure",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "App",
+   "methodName": "bootSurvivesADeadPeer"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "App",
+     "methodName": "bootSurvivesADeadPeer"
+    },
+    "title": "startService with a dead peer loaded: ready RESOLVES, exactly one failed_connection names DeadPeer and carries an error, AND the host still answers its own discovery with its own module \u2014 asserted separately, because settling ready while leaving the port unbound would satisfy one and not the other",
+    "savedEvaluations": [
+     {
+      "namespace": "results.readyOutcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "resolved"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.failureCount",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.failureNames",
+      "expected_type": "array",
+      "validations": [
+       {
+        "name": "lengthEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.failuresCarryAnError",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.answeredSystemLynxService",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.answeredModuleNames",
+      "expected_type": "array",
+      "validations": [
+       {
+        "name": "lengthEquals",
+        "value": 1
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

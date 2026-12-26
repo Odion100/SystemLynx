@@ -1,0 +1,92 @@
+[
+ {
+  "title": "App.WebSocket READS LIVE \u2014 undefined before startService and the real socket server after, stable across reads, because the defect was a value COPIED before the server existed and frozen null forever",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "App",
+   "methodName": "webSocketIsLive"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "App",
+     "methodName": "webSocketIsLive"
+    },
+    "title": "read the handle before and after startService: undefined, then an object carrying emit, sockets and a LISTENING httpServer, and two reads answer with the same object rather than rebuilding per get",
+    "savedEvaluations": [
+     {
+      "namespace": "results.beforeIsUndefined",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.afterType",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "object"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.hasEmit",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.hasSockets",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.httpServerListening",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.stableAcrossReads",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

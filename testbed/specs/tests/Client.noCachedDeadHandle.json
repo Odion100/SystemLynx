@@ -1,0 +1,59 @@
+[
+ {
+  "title": "A FAILED load leaves nothing cached \u2014 the second caller against the same url fails the same way instead of resolving against a dead handle",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Client",
+   "methodName": "noCachedDeadHandle"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Client",
+     "methodName": "noCachedDeadHandle"
+    },
+    "title": "ONE client loads the same dead-socket url twice: the first rejects, the CACHE IS EMPTY after that failure, and the second rejects too \u2014 the empty cache is the real assertion, because a cached dead handle resolves and shows success forever",
+    "savedEvaluations": [
+     {
+      "namespace": "results.first",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.cachedCount",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.second",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

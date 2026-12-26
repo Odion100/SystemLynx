@@ -1,0 +1,48 @@
+[
+ {
+  "title": "A SILENCE IS STILL RETRIED \u2014 the inverse contract, and the reason the refusal fix is not 'stop retrying': a peer that answered and then vanished still ends in a rejection rather than hanging",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Client",
+   "methodName": "silenceIsStillRetried"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Client",
+     "methodName": "silenceIsStillRetried"
+    },
+    "title": "the peer answers, then its process closes: the first call RESOLVES and the call after the silence REJECTS \u2014 not NEVER SETTLED, which would be the hang, and not resolved, which would be a lie",
+    "savedEvaluations": [
+     {
+      "namespace": "results.reachable",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "resolved"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.afterSilence",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]
