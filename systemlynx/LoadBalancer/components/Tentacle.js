@@ -211,9 +211,18 @@ module.exports = function Tentacle(server) {
     server.get(service.route, async (req, res) => {
       const connData = await composeService(service, req);
       if (!connData)
-        return res
-          .status(404)
-          .json({ message: `No live members for ${service.route}`, route: service.route });
+        // CARRY THE MARKER THE REST OF THE FRAMEWORK CARRIES. This was the one error response in
+        // the package that hand-rolled its own shape: the Router stamps every error body with
+        // `status`, `message` and `SystemLynxService: true` so a client can tell the service itself
+        // from a stranger on the port — and this 404 carried only `{message, route}`. Two agents
+        // reading the same rejection on 2026-12-26 both concluded a status was unavailable, because
+        // the one they happened to measure was THIS one.
+        return res.status(404).json({
+          message: `No live members for ${service.route}`,
+          route: service.route,
+          status: 404,
+          SystemLynxService: true,
+        });
       res.json(connData);
     });
 

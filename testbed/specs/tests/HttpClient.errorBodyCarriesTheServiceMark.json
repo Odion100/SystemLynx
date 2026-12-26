@@ -1,0 +1,92 @@
+[
+ {
+  "title": "`c-an-error-body-says-who-produced-it` \u2014 a thrown method error comes back as a BODY carrying status, message and SystemLynxService:true, all enumerable \u2014 the discriminator every published version has, and the one a consumer should reach for",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "HttpClient",
+   "methodName": "errorBodyCarriesTheServiceMark"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "HttpClient",
+     "methodName": "errorBodyCarriesTheServiceMark"
+    },
+    "title": "A door that throws deliberately, called over the wire, and its rejection read field by field. This is the contract a consumer on npm ACTUALLY has \u2014 measured against the 3.6.2 tarball, SystemLynxResponded is absent there and landed at the unpublished 3.6.3 \u2014 so it is asserted as ENUMERABLE on purpose, since a non-enumerable marker is invisible to the three ways anyone looks for one",
+    "savedEvaluations": [
+     {
+      "namespace": "results.outcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.serviceMark",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.bodyStatus",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 418
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.bodyMessage",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "deliberate \u2014 the error-body contract's fixture"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.markIsVisible",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.isAxiosErrorGone",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -1188,42 +1188,61 @@ const data = await HttpClient.request({
 
 ---
 
-### What a rejection actually carries — the `SystemLynxResponded` mark
+### What a rejection actually carries
 
-**On failure you are rejected with the SERVER'S BODY, not with an Error wrapping it.** If the service
-answered `404` with `{ message: "No live members for /X", route: "/X" }`, that object *is* what you
-catch. There is no `status` on it, and no `response` either.
+**On failure you are rejected with the SERVER'S BODY, not with an Error wrapping it.** If a method
+throws, what you catch is the error body the Router built — and the Router stamps every one of them:
 
-**So the question "did the server answer, or did nothing come back?" is answered by a non-enumerable
-mark, and only by that.**
-
-| what happened | `err.SystemLynxResponded` | also on it |
-|---|---|---|
-| the service ANSWERED — a refusal, a 4xx, a 5xx with a body | `true` | the body's own fields |
-| NOTHING came back — down, refused, unreachable | `undefined` | axios's `code`, e.g. `ECONNREFUSED` |
+| on an answered error | |
+|---|---|
+| `status` | the HTTP status, **on the body** |
+| `message` | the thrown message, or a generated one |
+| `SystemLynxService: true` | a genuine SystemLynx service produced this, not a stranger on the port |
 
 ```js
 try {
-  await HttpClient.request({ url });
+  await service.Orders.place(order);
 } catch (err) {
-  if (err.SystemLynxResponded) {
-    // it is up and it said no — err is the body it said no with
+  if (err.SystemLynxService) {
+    // the service answered and refused — err.status and err.message are on it
+  } else if (err.isAxiosError) {
+    // NOTHING answered — err.code is the transport failure (ECONNREFUSED, …)
   } else {
-    // nothing answered — err.code is the transport failure
+    // something answered that is not this framework — a proxy, a stale server, an HTML 404
   }
 }
 ```
 
-**It is non-enumerable on purpose, and that is the trap.** `Object.keys(err)`, `JSON.stringify(err)`
-and logging the object all hide it, so every casual way of inspecting a rejection says the mark is not
-there. It is there. Read the property directly.
+**`isAxiosError` is the other half and it is the absence test.** When nothing came back, the axios
+error itself passes through, carrying `code`. When a service answered, the bare body is thrown and
+`isAxiosError` is gone. Those two together answer *"is it down, or did it say no?"* — and both are
+**enumerable**, so `Object.keys` and `JSON.stringify` show them.
 
-This is the same mark the client's own retry decides on: a response that ARRIVED is an answer and is
-not retried, while a silence is. ([`ServiceRequestHandler.js:176`](../systemlynx/Client/components/ServiceRequestHandler.js))
+**The third row of that table is not hypothetical.** An express 404 from a route the framework did
+not build — an unknown path, a proxy, a stale server — is thrown as its raw body, often an HTML
+string, with none of these fields. That is exactly what the `SystemLynxService` marker exists to
+exclude, and it is why checking it is better than checking `status`.
 
-**Do not branch on a status code here** — there is not one to branch on. A caller that checks
-`err.status` or `err.response.status` finds `undefined` in both rows of that table and cannot tell a
-live service refusing it from a dead one.
+#### A `status` field in a RETURN value becomes the HTTP status
+
+Not an error-handling note, but it belongs beside one: the Router reads a `status` property on a
+method's **return value** as the response status
+([`Router.js:133-151`](../systemlynx/ServerManager/components/Router.js)). A method that returns
+`{ status: 418, … }` as ordinary data answers **418** and is delivered to the caller as an error.
+If you are reporting a status rather than setting one, name the field something else.
+
+#### `SystemLynxResponded` — 3.7.0 and later only
+
+From **3.7.0**, every rejection that ARRIVED also carries a non-enumerable `SystemLynxResponded`,
+which the client's own retry decides on — an answer is not retried, a silence is
+([`ServiceRequestHandler.js:176`](../systemlynx/Client/components/ServiceRequestHandler.js)).
+
+**Do not reach for it on an earlier version — it is genuinely absent, not hidden.** It landed at
+`3.6.3`, which was never published, so nothing before `3.7.0` has it; a grep across `3.5.0` or
+`3.6.2` returns nothing. Use `SystemLynxService` and `isAxiosError` above, which exist in every
+version and are enumerable besides. (And being non-enumerable, `SystemLynxResponded` is invisible to
+`Object.keys`, `JSON.stringify` and a logged object even where it IS present — read the property
+directly.)
 
 ---
 

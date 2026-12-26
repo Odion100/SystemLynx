@@ -364,6 +364,47 @@ function Http() {
   //
   // It is the same mark the client's own retry decides on — an answer is not retried, a silence is —
   // so dropping it would silently turn every refusal back into a retried request.
+  // A door that fails the way a real method fails, so the error-body contract below is read off
+  // the Router rather than off a hand-built express 404. Deliberate, and the only door here whose
+  // job is to be wrong.
+  this.alwaysThrows = function () {
+    throw { status: 418, message: "deliberate — the error-body contract's fixture" };
+  };
+
+  // THE CONTRACT EVERY PUBLISHED CONSUMER ACTUALLY HAS, and it is not the one above. Measured
+  // against the npm tarball 2026-12-26: `SystemLynxResponded` is ABSENT from 3.6.2 (npm latest) and
+  // from 3.5.0 — it landed at 3.6.3, which was never published, so it ships first in 3.7.0. What a
+  // consumer on npm has instead is TWO enumerable discriminators, and they survive Object.keys and
+  // JSON.stringify, which is exactly what defeated me on the non-enumerable one:
+  //   · `isAxiosError` — present when NOTHING answered (the axios error passes through), gone when
+  //     a service answered (the bare body is thrown).
+  //   · `SystemLynxService: true` on the body, with `status` and `message` beside it — stamped by
+  //     the Router on every error response, so a stranger on the port is distinguishable from the
+  //     service itself.
+  // Found because a consumer checked their VERSION before believing either of us.
+  this.errorBodyCarriesTheServiceMark = async function (port) {
+    const url = `http://localhost:${port || PORT}/test/HttpClient/alwaysThrows`;
+    try {
+      await HttpClientForDoors.request({ method: "post", url, body: { __arguments: [] } });
+      return { outcome: "resolved" };
+    } catch (e) {
+      return {
+        outcome: "rejected",
+        serviceMark: e && e.SystemLynxService === true,
+        // NOT named `status`. The Router reads a `status` field ON A RETURN VALUE as the HTTP
+        // status (Router.js:133-151), so a door that transcribes a status under that name turns
+        // its own report into an error response — measured the hard way one minute ago, when this
+        // door answered 418 with its own fixture's message instead of returning what it saw.
+        bodyStatus: e && e.status,
+        bodyMessage: (e && e.message) || null,
+        // The published discriminator is ENUMERABLE — the whole difference from the 3.7.0 mark.
+        markIsVisible: e ? Object.keys(e).includes("SystemLynxService") : false,
+        // Gone, because a body was thrown rather than the axios error.
+        isAxiosErrorGone: !(e && e.isAxiosError),
+      };
+    }
+  };
+
   this.rejectionCarriesTheRespondedMark = async function () {
     const port = takePort();
     const deadPort = takePort(); // nothing ever listens here
