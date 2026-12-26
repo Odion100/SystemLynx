@@ -1226,10 +1226,31 @@ exclude, and it is why checking it is better than checking `status`.
 #### A `status` field in a RETURN value becomes the HTTP status
 
 Not an error-handling note, but it belongs beside one: the Router reads a `status` property on a
-method's **return value** as the response status
-([`Router.js:133-151`](../systemlynx/ServerManager/components/Router.js)). A method that returns
-`{ status: 418, … }` as ordinary data answers **418** and is delivered to the caller as an error.
-If you are reporting a status rather than setting one, name the field something else.
+method's **return value** as the response status, and a `message` property as the response message
+([`Router.js:133-151`](../systemlynx/ServerManager/components/Router.js)). A method returning
+`{ status: 418, … }` as ordinary data answers **418**, and the caller gets a **rejection** for a call
+that succeeded.
+
+**Your data is not lost — the success is.** Measured: a method returning
+`{ status: 418, carriedAlong: "…", count: 7 }` produces this on the wire, every field intact:
+
+```json
+{ "serviceUrl": "…", "module_name": "…", "fn": "…", "status": 418,
+  "carriedAlong": "…", "count": 7,
+  "message": "[SystemLynx]: handled error While calling <Module>.<fn>(...)",
+  "SystemLynxService": true }
+```
+
+So the payload arrives; what is destroyed is the *distinction between a result and a failure*. **Any
+tool that shows only `message` on a rejection — probes and CLIs generally do — displays a handled
+error that never happened, while the answer sits in the fields beside it.** That is also why the
+message varies: it is taken from your return value if you supplied one, and generated if you did not,
+so the same mistake looks like your own error in one case and like a framework error in the other.
+
+**If you are REPORTING a status rather than SETTING one, name the field something else** —
+`httpStatus`, `bodyStatus`. This bit two projects independently on 2026-12-26, from opposite sides:
+a transcribing door whose entire job is to report what came off the wire is exactly the kind of
+method that wants a field called `status`, and exactly the one that cannot afford a false failure.
 
 #### `SystemLynxResponded` — 3.7.0 and later only
 
