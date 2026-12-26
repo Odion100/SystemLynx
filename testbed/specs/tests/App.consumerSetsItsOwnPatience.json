@@ -1,0 +1,92 @@
+[
+ {
+  "title": "`c-a-consumer-sets-its-own-patience` \u2014 G-126 \u2014 A consumer loading a peer service can say how many attempts to make and how long to wait between them, AND THE VALUES IT SETS ARE THE ONES USED \u2014 counted as attempts, not merely accepted",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "App",
+   "methodName": "consumerSetsItsOwnPatience"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "App",
+     "methodName": "consumerSetsItsOwnPatience"
+    },
+    "title": "Two loads against ports nothing listens on, in one call: one asking for limit 5 / wait 10 and one asking for nothing. The set load must make FIVE attempts and the default load THREE \u2014 a door that accepted the options and dropped them would report 3 for both, which is the only way to tell 'accepted' from 'used'. Attempt counts are read off loadConnectionData's own rejection array as it arrives on failed_connection, so nothing is instrumented for the test",
+    "savedEvaluations": [
+     {
+      "namespace": "results.setAttempts",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 5
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.setLimitSeen",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 5
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.setWaitSeen",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 10
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.defaultAttempts",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 3
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.setTimedOut",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.defaultTimedOut",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

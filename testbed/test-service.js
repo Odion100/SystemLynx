@@ -196,6 +196,70 @@ function App_() {
   // The message is asserted to NAME THE VALUE THAT ARRIVED, which is the claim's own wording and the
   // reason its first draft ("says so by name") was rewritten: whose name was unplaceable, and two
   // honest checkers would have accepted different messages.
+  // G-126 half one · THE VALUES A CONSUMER SETS ARE THE ONES USED — and "accepted" is not the
+  // claim. A door that took `{limit, wait}` and dropped them would pass any check that only asserted
+  // the call succeeded, so this counts ATTEMPTS and compares a set value against the default in one
+  // call. The bare version returns 3 for both; only the fixed one separates them.
+  //
+  // The count is readable without instrumenting anything: `loadConnectionData` rejects with its full
+  // `errors` ARRAY (one entry per attempt), and `loadServices.js` spreads the entry onto the
+  // `failed_connection` event — so the event carries both the attempt count and the stored options.
+  // Nothing listens on either port; ECONNREFUSED is a transport failure, which is the case
+  // loadConnectionData retries (a definitive refusal is G-103's and is deliberately NOT retried).
+  this.consumerSetsItsOwnPatience = async function () {
+    const attemptsFor = async (options) => {
+      const deadPort = takePort(); // nothing ever listens here
+      const ownPort = takePort();
+      const App = createApp();
+      App.module("Own", function () {
+        this.ping = function () {
+          return { pong: true };
+        };
+      });
+      const url = `http://localhost:${deadPort}/dead`;
+      if (options) App.loadService("Dead", url, options);
+      else App.loadService("Dead", url);
+
+      const failure = new Promise((r) => App.on("failed_connection", r));
+      try {
+        await new Promise((r) => App.startService({ route: "patience", port: ownPort }).on("ready", r));
+        const f = await Promise.race([
+          failure,
+          new Promise((r) => setTimeout(() => r({ timedOut: true }), 12000)),
+        ]);
+        return {
+          attempts: Array.isArray(f && f.err) ? f.err.length : null,
+          limitSeen: f && f.limit === undefined ? null : f.limit,
+          waitSeen: f && f.wait === undefined ? null : f.wait,
+          timedOut: !!(f && f.timedOut),
+        };
+      } finally {
+        if (App && App.close) await new Promise((r) => App.close(r));
+      }
+    };
+
+    // Quiet the expected reconnect warnings — the assertions are the return value, not the log.
+    const warn = console.warn;
+    const error = console.error;
+    console.warn = console.error = () => {};
+    try {
+      const set = await attemptsFor({ limit: 5, wait: 10 });
+      const dflt = await attemptsFor(null);
+      return {
+        setAttempts: set.attempts,
+        setLimitSeen: set.limitSeen,
+        setWaitSeen: set.waitSeen,
+        setTimedOut: set.timedOut,
+        defaultAttempts: dflt.attempts,
+        defaultLimitSeen: dflt.limitSeen,
+        defaultTimedOut: dflt.timedOut,
+      };
+    } finally {
+      console.warn = warn;
+      console.error = error;
+    }
+  };
+
   this.refusesAnUndefinedServer = function () {
     const bare = createApp();
     const read = (fn) => {

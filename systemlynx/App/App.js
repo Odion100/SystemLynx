@@ -138,8 +138,17 @@ module.exports = function createApp(server, WebSocket, customClient) {
     return App;
   };
 
-  App.loadService = (name, url) => {
-    system.services.push({ name, url, onLoad: null, client: {} });
+  // G-126 half one — A CONSUMER SETS ITS OWN PATIENCE. The pipeline already carried this:
+  // `loadServices.js` destructures `limit` and `wait` off each entry and forwards them to
+  // `Client.loadService(url, { limit, wait })`, and `loadConnectionData` reads them. This door was
+  // simply the one link that never let a caller supply them, so both arrived `undefined` and the
+  // framework's `{limit: 3, wait: 1000}` default was the only reachable behaviour — a consumer
+  // facing simultaneous restarts could not say "wait longer" however much it wanted to.
+  //
+  // Same two names as `LoadBalancer.clone`, deliberately: one vocabulary for patience across every
+  // door that loads a peer, rather than a second spelling per entry point.
+  App.loadService = (name, url, { limit, wait } = {}) => {
+    system.services.push({ name, url, limit, wait, onLoad: null, client: {} });
     return App;
   };
 

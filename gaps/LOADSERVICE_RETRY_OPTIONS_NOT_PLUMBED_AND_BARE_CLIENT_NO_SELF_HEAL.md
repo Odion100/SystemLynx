@@ -183,7 +183,29 @@ working surface after the peer comes up, without restarting.
 
 **TWO CLAIMS, NOT ONE.** This was written as a single sentence and it is two things somebody checks in two separate looks — the design above says `Separately` out loud, which is the tell. Split, and they land in the two halves the design already orders differently.
 
-<claim id="c-a-consumer-sets-its-own-patience" by="systemlynx" kind="contractual">When a consumer loads a peer service it can say how many attempts to make and how long to wait between them, and the values it sets are the ones used</claim>
+<claim id="c-a-consumer-sets-its-own-patience" by="systemlynx" kind="contractual" state="met" at="1798293323507" note="MET, and the filer's reading of the cause was exactly right: the pipeline already carried this and ONE link refused to let a caller fill it. loadServices.js already destructured `limit` and `wait` off each entry and forwarded them to Client.loadService(url, {limit, wait}), and loadConnectionData already read them — App.loadService(name, url) simply had no third parameter, so both arrived undefined and the framework's {limit:3, wait:1000} was the only reachable behaviour. The fix is one line: App.loadService(name, url, {limit, wait} = {}) storing both on the entry. Named the same two words as LoadBalancer.clone's new options (13214dc), deliberately — one vocabulary for patience across every door that loads a peer rather than a second spelling per entry point. PROVED AS *USED*, NOT MERELY ACCEPTED, because accepted is the cheap half and this claim's own wording excludes it: Test.App.consumerSetsItsOwnPatience counts ATTEMPTS against two ports nothing listens on, one load asking for limit 5 / wait 10 and one asking for nothing — 5 attempts and 3 attempts respectively. Nothing is instrumented to read that: loadConnectionData rejects with its full errors ARRAY, one entry per attempt, and loadServices.js spreads the entry onto the failed_connection event the framework already emits, so the count and the stored options both arrive for free. REDDENED by making the door accept the options and drop them — the exact failure the wording excludes — which gave `setAttempts → expected 5, got 3` while defaultAttempts correctly stayed 3, so the two assertions do distinct work instead of restating one another. A timeout field is asserted false as well, so a load that never settles can never read as a pass. HALF TWO IS DELIBERATELY UNTOUCHED: c-a-dead-handle-recovers-without-a-restart stays unmarked and is ordered behind G-31's Fix 1 (NODE_TLS_REJECT_UNAUTHORIZED into SocketDispatcher), exactly as this gap's design section ordered it. Gate green at 27 suites / 212 jest / browser 11/11, lint baseline unchanged at 37 of 37; Test doors 10/10.">
+When a consumer loads a peer service it can say how many attempts to make and how long to wait
+between them, and the values it sets are the ones used.
+
+**"The values it sets are the ones USED" is what this proof is built around, because "accepted" is
+the cheap half.** A door that took `{limit, wait}` and quietly dropped them would pass any check that
+only asserted the call succeeded — so the spec COUNTS ATTEMPTS, comparing a set value against the
+untouched default in one call: five attempts when five are asked for, three when nothing is. The bare
+door reports three for both, and that difference is the entire assertion.
+
+Nothing is instrumented to get the count. `loadConnectionData` rejects with its full `errors` array —
+one entry per attempt — and `loadServices.js` spreads the entry onto the `failed_connection` event, so
+the attempt count and the stored options both arrive on an event the framework already emits.
+
+Reddened by making the door accept the options and not store them, which is precisely the failure
+this claim's wording excludes: `setAttempts → expected 5, got 3`, while `defaultAttempts` stayed 3 —
+so the two assertions are doing distinct work rather than restating each other.
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/App --forceExit
+</cmd>
+<test>Test.App.consumerSetsItsOwnPatience</test>
+</claim>
 
 <claim id="c-a-dead-handle-recovers-without-a-restart" by="systemlynx" kind="contractual">When the peer a consumer loaded was down at boot and later comes up, the consumer reaches a working surface without restarting its own process</claim>
 
