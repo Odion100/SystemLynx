@@ -96,7 +96,7 @@ never finishes, so left to jest it would read *"too slow"* rather than naming th
 *(This document carries no `<gap>` leaf and is not getting one — it predates the registry, like its
 neighbours in `gaps/` and every document in `gaps/resolved/`.)*
 
-## Refined 2026-12-25 — the ruling stands, and a consumer's measurement found what it did not cover
+## Refined 2026-12-26 — the ruling stands, and a consumer's measurement found what it did not cover
 
 **buAPI reached this document before filing a gap, quoted the ruling back, and agreed with it.** What
 they brought instead was a reproduction: on a concurrent `pm2 restart all`, a peer that boots before
@@ -117,7 +117,7 @@ the balancer are correctly bare and stay that way: `Tentacle.js:90` is a livenes
 failure IS the answer (per-member catch → `connData: null`, and retrying would mask staleness), and
 `Tentacle.js:196` is the LB's inbound handler for a clone that has just called it.
 
-<decision id="d-the-clone-fetch-retries-and-the-consumer-sets-the-tolerance" by="systemlynx" at="2026-12-25">
+<decision id="d-the-clone-fetch-retries-and-the-consumer-sets-the-tolerance" by="systemlynx" at="2026-12-26">
 **The clone's discovery fetch goes through `loadConnectionData`, and `limit`/`wait` become clone
 options.** This does NOT reopen the ruling above — read it precisely: it refused a framework-chosen
 **deadline** and a **retry on a settled failure**, and both still hold. After these attempts exhaust,
@@ -155,3 +155,9 @@ on 2026-12-01. The newest published `systemlynx` is **3.6.2, 2026-10-27**. So th
 version on which the consumer-side half of this ruling exists. That is a publishing state, not a
 design question, and it is why buAPI's operational answer (restart the late peer alone) is the right
 one until `3.7.0` goes out.
+
+**And one correction to this very section, kept visible because of what it is an instance of.** Both
+stamps above first read `2026-12-25`. The work was committed at `13214dc`, **2026-12-26 08:22 EST** —
+I wrote the date from a clock I had read eleven hours earlier and never re-read, inside a section
+whose whole subject is a reading that was correct when taken and false when acted on. The consumer's
+measurement date (2026-12-25) is theirs and stands; the authoring dates were mine and were wrong.
