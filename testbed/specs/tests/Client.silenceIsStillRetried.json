@@ -1,6 +1,6 @@
 [
  {
-  "title": "A SILENCE IS STILL RETRIED \u2014 the inverse contract, and the reason the refusal fix is not 'stop retrying': a peer that answered and then vanished still ends in a rejection rather than hanging",
+  "title": "`c-a-silence-is-still-retried` \u2014 G-103 \u2014 A SILENCE IS STILL RETRIED \u2014 the inverse contract, and the reason the refusal fix is not 'stop retrying': a peer that answered and then vanished still ends in a rejection rather than hanging",
   "namespace": {
    "serviceId": "Test",
    "moduleName": "Client",

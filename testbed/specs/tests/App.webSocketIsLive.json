@@ -1,6 +1,6 @@
 [
  {
-  "title": "App.WebSocket READS LIVE \u2014 undefined before startService and the real socket server after, stable across reads, because the defect was a value COPIED before the server existed and frozen null forever",
+  "title": "`c-app-hands-out-the-live-socket-server` \u2014 G-104 \u2014 App.WebSocket READS LIVE \u2014 undefined before startService and the real socket server after, stable across reads, because the defect was a value COPIED before the server existed and frozen null forever",
   "namespace": {
    "serviceId": "Test",
    "moduleName": "App",

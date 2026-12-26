@@ -1,6 +1,6 @@
 [
  {
-  "title": "A host BOOTS AND BINDS ITS OWN PORT even when a peer dies at the socket layer, and says so once by name \u2014 a dependency's failure is not the host's failure",
+  "title": "`c-boot-survives-a-dead-peer` \u2014 G-31 \u2014 A host BOOTS AND BINDS ITS OWN PORT even when a peer dies at the socket layer, and says so once by name \u2014 a dependency's failure is not the host's failure",
   "namespace": {
    "serviceId": "Test",
    "moduleName": "App",

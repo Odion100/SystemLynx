@@ -1,6 +1,6 @@
 [
  {
-  "title": "A socket that cannot connect SETTLES instead of hanging forever \u2014 proved at both sites of the one expression, because a fix shown on the client says nothing about the balancer",
+  "title": "`c-connect-settles` \u2014 G-31 \u2014 A socket that cannot connect SETTLES instead of hanging forever \u2014 proved at both sites of the one expression, because a fix shown on the client says nothing about the balancer",
   "namespace": {
    "serviceId": "Test",
    "moduleName": "Client",
