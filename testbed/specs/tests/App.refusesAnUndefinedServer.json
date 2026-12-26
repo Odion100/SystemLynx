@@ -1,0 +1,81 @@
+[
+ {
+  "title": "`c-a-service-handed-nothing-refuses-at-boot` \u2014 G-125 \u2014 A server argument that arrives undefined or null STOPS THE BOOT with a refusal naming the value that arrived, instead of binding a port and registering a manifest for an app the consumer never built",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "App",
+   "methodName": "refusesAnUndefinedServer"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "App",
+     "methodName": "refusesAnUndefinedServer"
+    },
+    "title": "A bare createApp() still builds its default express app, while createApp(undefined) and createApp(null) each refuse AND name the value that arrived \u2014 all three asserted together, because a guard that refused everything would satisfy the refusal half and break index.js's own module-load call, and a message that refuses without naming the value is what the claim's first draft ('says so by name') was rewritten to exclude",
+    "savedEvaluations": [
+     {
+      "namespace": "results.bareBuiltAServer",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.undefinedOutcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "refused"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.undefinedNamesTheValue",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.nullOutcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "refused"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.nullNamesTheValue",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -17,6 +17,31 @@ const bindModule = (module) =>
   }, {});
 
 module.exports = function createApp(server, WebSocket, customClient) {
+  // G-125 — AN ARGUMENT THAT ARRIVES UNDEFINED IS AN UPSTREAM FAILURE, NOT A REQUEST FOR THE DEFAULT.
+  // `Server.js` falls back with `customServer || express()`, which cannot tell *no argument* from
+  // *an argument that is undefined* — so a consumer whose destructure yielded nothing got a bare
+  // express app, bound a port, and registered a manifest for a service it never built (buAPI).
+  //
+  // `arguments.length` rather than a default parameter, deliberately: a default parameter fires for
+  // an explicit `undefined` too, which is the exact conflation being fixed.
+  //
+  // AND IT IS HERE, NOT IN `createServer`, WHICH IS WHERE THE GAP'S ACCEPTED DESIGN PUT IT. That was
+  // measured, not argued: implemented verbatim down there, `require("systemlynx")` THROWS AT LOAD —
+  // `createServer` is always called with exactly one argument from `ServerManager.js:26`, so
+  // `arguments.length > 0` is always true, and `index.js:12` calls `createServerManager()` with
+  // none. The same trap sits one level lower too: `App.js` below always passes three arguments to
+  // `createService`. `arguments.length` only means anything at the door the CONSUMER called, and
+  // this is that door.
+  //
+  // Throw rather than warn: this runs once per service at boot, there is no hot path to protect, and
+  // a warning on a boot that then proceeds is the same lie one rung quieter — the ports still bind.
+  if (arguments.length > 0 && server == null)
+    throw new Error(
+      `[SystemLynx][createApp]: the server argument arrived as ${String(server)}. ` +
+        `Pass no argument to get a default express app, or pass a real one. ` +
+        `A server that arrives ${String(server)} is an upstream failure, not a request for the default.`
+    );
+
   const system = new System();
   const systemContext = SystemLynxContext(system);
   const App = new createDispatcher(undefined, systemContext);

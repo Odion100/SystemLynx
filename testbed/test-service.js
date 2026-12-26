@@ -188,6 +188,36 @@ function App_() {
   // G-31 · c-boot-survives-a-dead-peer. Two separable observations: `ready` settles, and the host
   // still BINDS ITS OWN PORT — reported separately because a fix that settled `ready` while
   // leaving the port unbound would satisfy one and not the other.
+  // G-125 · AN UNDEFINED SERVER IS AN UPSTREAM FAILURE, NOT A REQUEST FOR THE DEFAULT.
+  // Three facts, because "it refuses" and "it still builds the default" are both required and a
+  // check that only asserts the refusal would pass over a guard that refuses EVERYTHING — including
+  // the bare `createApp()` that `index.js` itself makes at module load.
+  //
+  // The message is asserted to NAME THE VALUE THAT ARRIVED, which is the claim's own wording and the
+  // reason its first draft ("says so by name") was rewritten: whose name was unplaceable, and two
+  // honest checkers would have accepted different messages.
+  this.refusesAnUndefinedServer = function () {
+    const bare = createApp();
+    const read = (fn) => {
+      try {
+        fn();
+        return { outcome: "built", message: null };
+      } catch (e) {
+        return { outcome: "refused", message: String((e && e.message) || e) };
+      }
+    };
+    const undef = read(() => createApp(undefined));
+    const nul = read(() => createApp(null));
+    return {
+      // The default path must survive the guard — index.js:16 calls createApp() at module load.
+      bareBuiltAServer: typeof (bare && bare.server) === "function",
+      undefinedOutcome: undef.outcome,
+      undefinedNamesTheValue: /undefined/.test(undef.message || ""),
+      nullOutcome: nul.outcome,
+      nullNamesTheValue: /null/.test(nul.message || ""),
+    };
+  };
+
   this.bootSurvivesADeadPeer = async function () {
     const peer = await deadSocketPeer();
     const ownPort = takePort();

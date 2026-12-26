@@ -148,7 +148,70 @@ failure wearing a different value.
 app and that `createService(undefined)` refuses by name, and the message checked for naming the value
 it received.
 
-<claim id="c-a-service-handed-nothing-refuses-at-boot" by="systemlynx" kind="contractual">When a consumer builds a service and the server it meant to hand over arrives as undefined or null, the boot stops with a refusal naming the value that arrived, rather than binding a port and registering a manifest for an app the consumer never built</claim>
+## The design above was WRONG ABOUT WHERE, and it was measured rather than argued — 2026-12-26
+
+**Implemented verbatim where this document put it, `require("systemlynx")` throws at module load.**
+Not a style objection: the package would not import at all, for every consumer.
+
+```
+Error: createApp/createService was given a server argument that is undefined...
+    at createServer      (systemlynx/ServerManager/components/Server.js:10:11)
+    at createServerManager (systemlynx/ServerManager/ServerManager.js:26:18)
+    at Object.<anonymous>  (index.js:12:32)
+```
+
+**Why.** `createServer` is *always* called with exactly one argument — `ServerManager.js:26` is
+`createServer(customServer)` unconditionally — so `arguments.length > 0` is always true down there,
+whatever the consumer did. And `index.js:12` builds the package's default `ServerManager` with no
+arguments at all. The design's reasoning for preferring `arguments.length` to a default parameter is
+CORRECT and is kept; it simply placed it three layers below the only place that fact exists.
+
+**The same trap sits one level up**, which is why the fix did not just move down-to-up by one:
+`App.js:37` always calls `createService(server, WebSocket, systemContext)` with three arguments, so a
+guard in `createService` breaks a bare `createApp()` the same way.
+
+**And App cannot sidestep it by passing a constructed app instead of `undefined`** — `Server.js`'s
+`!customServer && server.use(cors…)` branch means *"no server was given"* is load-bearing downstream.
+Substituting `express()` would silently drop the CORS middleware. So the absence genuinely has to
+travel as an absence.
+
+**Where it landed: `createApp`** — `App.js`, at the top, keyed on its own `arguments.length`. That is
+the door this gap was filed against and the one a consumer calls.
+
+**WHAT IS NOT COVERED, said plainly rather than left for a reader to discover.** A direct
+`createService(undefined)` — `createService` is exported too — still builds a bare app silently.
+Closing that uniformly means threading an explicit *was-a-server-given* fact from both consumer doors
+down through `createServerManager` to `createServer`, so the CORS branch keys off the same fact
+instead of `!customServer`. That is four files and the framework's whole construction path, which is
+more than this gap asked for; it is recorded here as separately decidable rather than done quietly or
+pretended away.
+
+**Proved by reddening, both directions, because a guard can be wrong two ways.** Disabling it turns
+`undefinedOutcome` and `nullOutcome` to `built` with both name-checks false — the exact behaviour this
+gap describes. Making it OVER-broad (dropping the `arguments.length` check, which is what a default
+parameter would do) breaks `require` outright. The spec asserts the bare `createApp()` path alongside
+the two refusals for that reason: a guard that refused everything would satisfy the refusal half.
+
+
+<claim id="c-a-service-handed-nothing-refuses-at-boot" by="systemlynx" kind="contractual" state="met" at="1798293107703" note="MET AT THE CONSUMER DOOR, AND THIS GAP'S OWN ACCEPTED DESIGN WAS WRONG ABOUT WHERE — measured, not argued. Implemented verbatim in createServer as the Design section specifies, `require('systemlynx')` THROWS AT LOAD: createServer is always called with exactly one argument (ServerManager.js:26 is an unconditional createServer(customServer)), so arguments.length > 0 is always true down there, and index.js:12 builds the default ServerManager with no arguments at all. The package would not import, for every consumer. The design's reasoning for preferring arguments.length to a default parameter is correct and is kept; it placed the check three layers below the only place that fact exists. The same trap sits one level up — App.js:37 always passes three arguments to createService — and App cannot sidestep it by substituting a constructed express app for undefined, because Server.js's `!customServer && server.use(cors…)` branch makes 'no server was given' load-bearing downstream, so the absence has to travel as an absence. LANDED at createApp (App.js, top, keyed on its own arguments.length): a bare createApp() still builds its default app, createApp(undefined) and createApp(null) each refuse and name the value that arrived. PROVED BY REDDENING IN BOTH DIRECTIONS, because a guard can be wrong two ways: disabling it turns undefinedOutcome and nullOutcome to 'built' with both name-checks false — the exact behaviour this gap describes — and making it OVER-broad (dropping the arguments.length check, which is what a default parameter would do) breaks require outright. The spec asserts the bare createApp() path alongside the two refusals for that reason: a guard refusing everything would satisfy the refusal half. NOT COVERED, stated rather than left to be discovered: a direct createService(undefined) still builds a bare app silently — createService is exported too — and closing that uniformly means threading an explicit was-a-server-given fact from both consumer doors down through createServerManager to createServer so the CORS branch keys off the same fact instead of !customServer. Four files and the framework's whole construction path; recorded in the document as separately decidable rather than done quietly. Gate green at 27 suites / 212 jest / browser 11/11, lint baseline unchanged at 37 of 37; Test doors 9/9.">
+When a consumer builds a service and the server it meant to hand over arrives as undefined or null,
+the boot stops with a refusal naming the value that arrived, rather than binding a port and
+registering a manifest for an app the consumer never built.
+
+Asserted as five facts, not one: a bare `createApp()` still builds its default express app, and
+`createApp(undefined)` and `createApp(null)` each refuse AND name the value that arrived. The bare
+path is in there deliberately — a guard that refused everything would satisfy the refusal half and
+break `index.js:16`'s own module-load call, which is exactly what the over-broad mutation did.
+
+The message is checked for NAMING THE VALUE because that is this claim's own wording, rewritten from
+a first draft that said "says so by name" — whose name was unplaceable, and two honest checkers would
+have accepted different messages.
+
+<cmd>
+cd ~/Systemly/SystemLynx && node -e 'const {createApp}=require("./index.js"); createApp(); try{createApp(undefined)}catch(e){console.log(e.message)}'
+</cmd>
+<test>Test.App.refusesAnUndefinedServer</test>
+</claim>
 
 **This sentence said `says so by name` and that was unplaceable.** Whose name — the parameter, the consumer's app, or the upstream that produced the undefined? Two honest checkers would have accepted different messages and nothing would have reconciled them. It now names what the refusal must carry: the value that arrived.
 
