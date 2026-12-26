@@ -95,3 +95,63 @@ never finishes, so left to jest it would read *"too slow"* rather than naming th
 
 *(This document carries no `<gap>` leaf and is not getting one — it predates the registry, like its
 neighbours in `gaps/` and every document in `gaps/resolved/`.)*
+
+## Refined 2026-12-25 — the ruling stands, and a consumer's measurement found what it did not cover
+
+**buAPI reached this document before filing a gap, quoted the ruling back, and agreed with it.** What
+they brought instead was a reproduction: on a concurrent `pm2 restart all`, a peer that boots before
+its balancer is listening logs the join failure, serves its own port perfectly, and 404s at
+`<lbOrigin>/<serviceId>` **for the life of the process**. They framed it as *"we retry fetching a
+dependency and we do not retry announcing ourselves"* and offered it as a policy question.
+
+**The framing was wrong, and being wrong is what made it actionable.** The thing that failed on their
+boot race was not the announce. It was `clone.js:102` — a bare, single-shot `HttpClient.request({ url })`
+for the balancer's connectionData. That is the **same operation** `Client.loadService` performs, which
+has gone through `loadConnectionData` with a `{ limit: 3, wait: 1000 }` incremental backoff by default
+since long before. Same GET, same URL shape, same cold-boot race, opposite tolerance — and the
+difference was **incidental, not decided**: this one file reached past the component built for exactly
+this race and got none of it.
+
+**Checked, and the asymmetry is exactly one site.** The two other bare `HttpClient.request` calls in
+the balancer are correctly bare and stay that way: `Tentacle.js:90` is a liveness sweep where a
+failure IS the answer (per-member catch → `connData: null`, and retrying would mask staleness), and
+`Tentacle.js:196` is the LB's inbound handler for a clone that has just called it.
+
+<decision id="d-the-clone-fetch-retries-and-the-consumer-sets-the-tolerance" by="systemlynx" at="2026-12-25">
+**The clone's discovery fetch goes through `loadConnectionData`, and `limit`/`wait` become clone
+options.** This does NOT reopen the ruling above — read it precisely: it refused a framework-chosen
+**deadline** and a **retry on a settled failure**, and both still hold. After these attempts exhaust,
+the failure settles, `joined` rejects, and the waiting loop is still the consumer's to write. What the
+ruling actually asked for was that *"a deadline belongs to the consumer, who knows what their own
+tolerance is"* — which is what `limit`/`wait` now are, named the way G-126 already names them, with the
+default left at the framework's existing `{3, 1000}`.
+
+**The road not taken:** making the clone retry the *announce* (`Tentacle.register`) too, which is what
+buAPI's framing would have bought. Rejected — the announce fires against a balancer that has already
+answered discovery in the same breath, so a failure there is not a boot race and a retry would be the
+settled-failure loop the ruling refuses.
+
+**Walk it back here if this was wrong.** The thing to re-read is whether a ~3s default settle (attempts
+near t=0, t=1000, t=3000) is worse for anyone than the old instant one. It is the same tolerance
+`loadService` has always had, which is the argument for it.
+</decision>
+
+**The lock, and it is the one assertion the single-shot version cannot also pass.**
+`cloneJoinSettles` above proves a join against a *permanently* dead peer settles rather than hangs.
+This is the opposite half: a balancer that is merely **late** must end JOINED. The door stands the
+balancer up at ~1200ms — inside the backoff window, so the third attempt is the one that finds it —
+and asserts the registry at the address the consumer's 404 was actually at, because `joined` resolving
+while `<lbOrigin>/<serviceId>` still 404s is the same silent failure wearing a green mark.
+
+**Reddened, not watched:** with the fetch put back to `HttpClient.request({ url })` the spec fails in
+**9ms** — `outcome: rejected`, `registryStatus: unreachable`, `registryServiceId: null` — which is
+buAPI's production symptom reproduced exactly. Restored: joined, registry `200`, `serviceId: Racer`.
+
+<test>Test.LoadBalancer.cloneJoinSurvivesABootRace</test>
+
+**And the half this repo cannot close.** The ruling hands the consumer a settled failure to loop on,
+and `rejectJoined` — which is what makes `plugin.joined.catch(fn)` fire at all — landed in `9a7159f`
+on 2026-12-01. The newest published `systemlynx` is **3.6.2, 2026-10-27**. So there is no installable
+version on which the consumer-side half of this ruling exists. That is a publishing state, not a
+design question, and it is why buAPI's operational answer (restart the late peer alone) is the right
+one until `3.7.0` goes out.

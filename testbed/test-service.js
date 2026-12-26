@@ -26,9 +26,10 @@
 // are order-independent and leave nothing behind for the next caller to trip on.
 
 const express = require("express");
-const { createApp, createClient, LoadBalancer } = require("../index.js");
+const { createApp, createClient, LoadBalancer, createLoadBalancer } = require("../index.js");
 const systemview = require("systemview-plugin");
 const path = require("path");
+const HttpClientForDoors = require("../systemlynx/HttpClient/HttpClient")();
 
 const SERVICE_ID = "Test";
 const PORT = Number(process.env.PORT) || 6320;
@@ -260,6 +261,86 @@ function Balancer() {
   // G-31 · the THIRD site of one expression. The same `on("connect", resolve)` with no reject path
   // lived in this client, the browser client, and the balancer's clone join — so a fix proved on
   // one says nothing about the others, which is exactly why this is its own door.
+  // THE BOOT RACE, and it is the one assertion the single-shot version cannot also pass.
+  // `cloneJoinSettles` above proves a join against a PERMANENTLY dead peer settles instead of
+  // hanging. This proves the opposite half: a balancer that is merely LATE — down when the clone
+  // starts, listening a moment later — must end JOINED rather than permanently unregistered.
+  //
+  // Measured by buAPI on a concurrent `pm2 restart all`: a peer booting ahead of its balancer
+  // logged the join failure, served its own port perfectly, and 404'd at `<lb>/<serviceId>` for
+  // the whole life of the process. The discovery fetch was a bare single shot while the client
+  // path retried the SAME GET three times by default.
+  //
+  // The LB is stood up INSIDE the retry window on purpose — the backoff is `errors.length * wait`,
+  // so attempts land near t=0, t=1000 and t=3000, and coming up at ~1200ms means the third
+  // attempt is the one that finds it. A fresh balancer per call, so this door stays
+  // order-independent like the rest of the file.
+  this.cloneJoinSurvivesABootRace = async function () {
+    const lbPort = takePort();
+    const ownPort = takePort();
+    const lbRoute = "racelb";
+    const lbUrl = `http://localhost:${lbPort}/${lbRoute}`;
+    const serviceId = "Racer";
+
+    const LB = createLoadBalancer();
+    const App = createApp();
+    App.module("Own", function () {
+      this.ping = function () {
+        return { pong: true };
+      };
+    });
+    const plugin = LoadBalancer.clone({ url: lbUrl, serviceId });
+    App.use(plugin);
+
+    let lbUp = false;
+    let lbBootError = null;
+    // `LoadBalancer.startService` RETURNS A PROMISE — it is not the App's ready-emitter, and the
+    // difference is not cosmetic here: this runs inside a timer, where a synchronous throw has no
+    // caller to catch it and takes the whole service down with it. Measured the hard way — the
+    // first version called `.on("ready")` on the promise and killed the testbed mid-probe, which
+    // surfaced to the caller as ECONNREFUSED rather than as a failing door. Hence the try/catch:
+    // a door may report a broken fixture, never kill the process the other doors live in.
+    const bringTheBalancerUpLate = setTimeout(() => {
+      (async () => {
+        try {
+          await LB.startService({ route: lbRoute, port: lbPort });
+          lbUp = true;
+        } catch (e) {
+          lbBootError = String(e && e.message);
+        }
+      })();
+    }, 1200);
+
+    try {
+      await new Promise((r) => App.startService({ route: "racer", port: ownPort }).on("ready", r));
+      const outcome = await settled(plugin.joined, 9000);
+
+      // The registry is the fact the consumer actually cared about — `joined` resolving while
+      // `<lb>/<serviceId>` still 404s would be the same silent failure wearing a green mark.
+      let registryStatus = null;
+      let registryServiceId = null;
+      try {
+        // THE REGISTRY SITS AT THE LB ORIGIN + serviceId, not under the balancer's own route —
+        // read off LoadBalancer.test.js rather than guessed, after the first version guessed
+        // `${lbUrl}/${serviceId}` and the door honestly reported it unreachable. Asserting only
+        // the join outcome would have hidden that; this is the address the consumer's 404 was at.
+        const reg = await HttpClientForDoors.request({ url: `http://localhost:${lbPort}/${serviceId}` });
+        registryStatus = 200;
+        registryServiceId = (reg && (reg.serviceId || reg.name)) || null;
+      } catch (e) {
+        registryStatus = (e && e.status) || (e && e.response && e.response.status) || "unreachable";
+      }
+
+      return { outcome, lbCameUpLate: lbUp, lbBootError, registryStatus, registryServiceId };
+    } catch (e) {
+      return { outcome: "rejected", duringBoot: String(e && e.message), lbCameUpLate: lbUp, lbBootError };
+    } finally {
+      clearTimeout(bringTheBalancerUpLate);
+      if (App && App.close) await new Promise((r) => App.close(r));
+      if (LB && LB.close) await new Promise((r) => LB.close(r));
+    }
+  };
+
   this.cloneJoinSettles = async function () {
     const peer = await deadSocketPeer();
     const ownPort = takePort();

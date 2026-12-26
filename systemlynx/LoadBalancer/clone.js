@@ -1,5 +1,6 @@
 "use strict";
 const createClient = require("../Client/Client");
+const loadConnectionData = require("../Client/components/loadConnectionData");
 const createDispatcher = require("../Dispatcher/Dispatcher");
 const HttpClient = require("../HttpClient/HttpClient")();
 
@@ -20,7 +21,7 @@ const CLONE_METHODS = ["delegate", "broadcast", "elect", "resign"];
 // the identity this service registers as), `namespace` (default "clone"), and future tunables.
 module.exports = function clone(options = {}) {
   // `serviceId` names this service in the cluster (matches the SystemView plugin convention).
-  const { url, namespace = "clone", serviceId, ...rest } = options;
+  const { url, namespace = "clone", serviceId, limit, wait, ...rest } = options;
   if (!url)
     throw new Error("[LoadBalancer.clone]: `url` (the LoadBalancer to connect to) is required");
   if (!serviceId)
@@ -99,7 +100,24 @@ module.exports = function clone(options = {}) {
       // Async: connect to the LoadBalancer, wire the handle to the remote Tentacle, register.
       (async () => {
         try {
-          const lbConnData = await HttpClient.request({ url });
+          // THE DISCOVERY FETCH, AND IT IS THE SAME OPERATION `Client.loadService` PERFORMS.
+          // This used to be a bare `HttpClient.request({ url })` — a single shot — while the
+          // client path has gone through `loadConnectionData` with a 3-attempt incremental
+          // backoff by default since long before. Same GET, same URL shape, same cold-boot race,
+          // opposite tolerance, and the difference was incidental rather than decided: this file
+          // reached past the component built for exactly this and got none of it.
+          //
+          // The cost was measured by a consumer (buAPI, 2026-12-25) on a concurrent restart: a
+          // peer that boots before the balancer is listening logs its join failure, serves its
+          // own port perfectly, and 404s at `<lb>/<serviceId>` for the life of the process.
+          //
+          // THIS DOES NOT REOPEN `CLONE_JOIN_NO_TIMEOUT_SILENT_HANG`. That ruling refused a
+          // framework-chosen DEADLINE and a retry on a SETTLED failure, and it still holds: after
+          // these attempts exhaust, the failure settles and `joined` rejects, so the waiting is
+          // still the consumer's `while` loop to write. What the ruling asked for was that the
+          // tolerance belong to the consumer — which is `limit`/`wait` below, the same two names
+          // G-126 established, defaulting to the framework's existing {3, 1000}.
+          const lbConnData = await loadConnectionData(HttpClient, url, { limit, wait });
           const lb = createClient().createService(lbConnData);
           lbConnection = lb;
           // G-31, third site — same expression as both clients' loadService, same silence. A

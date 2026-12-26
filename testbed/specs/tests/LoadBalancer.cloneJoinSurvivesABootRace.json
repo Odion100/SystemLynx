@@ -1,0 +1,70 @@
+[
+ {
+  "title": "`c-a-late-balancer-is-still-joined` \u2014 the clone's discovery fetch survives a BOOT RACE \u2014 a balancer that is down when the clone starts and comes up a moment later ends JOINED and in the registry, instead of 404ing for the life of the process",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "LoadBalancer",
+   "methodName": "cloneJoinSurvivesABootRace"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "LoadBalancer",
+     "methodName": "cloneJoinSurvivesABootRace"
+    },
+    "title": "A clone starts against a balancer that is NOT listening, the balancer comes up at ~1200ms (inside the backoff window, so the third attempt is the one that finds it), and the join must RESOLVE and register \u2014 asserted at the registry address the consumer's 404 was actually at, because `joined` resolving while `<lbOrigin>/<serviceId>` still 404s is the same silent failure wearing a green mark",
+    "savedEvaluations": [
+     {
+      "namespace": "results.outcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "resolved"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.lbCameUpLate",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.registryStatus",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 200
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.registryServiceId",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "Racer"
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]
