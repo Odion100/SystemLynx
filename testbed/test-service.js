@@ -284,12 +284,53 @@ function Balancer() {
   };
 }
 
+// ── Test.Browser ─────────────────────────────────────────────────────────────────────────────
+function Browser() {
+  // G-32 · THE ONLY DOOR HERE THAT IS NOT IN-PROCESS LIBRARY CODE — it drives a BUNDLER, which is
+  // the one instrument that can answer the claim. Jest cannot: it runs in Node, where `fs`, `path`
+  // and `stream` all resolve, so the suite stays green over a browser entry a browser cannot build.
+  //
+  // The proof already existed as `npm run browser:bundle` and was reddened honestly — but the claim
+  // is `kind="contractual"`, and a `<cmd>` leaves one of those un-spec'd however good the command
+  // is. So the script was split: `probeBrowserBundle()` transcribes, this door hands the
+  // transcription back, and the spec does the judging. The script's CLI still prints and exits the
+  // way it always did.
+  //
+  // THE AMBIGUITY THIS REMOVES is why the split was worth it. The CLI exits 1 for four different
+  // reasons — the build failed, the bundle did not run, `process` leaked into the sandbox, an export
+  // went missing — and a red that could mean any of those tells a reader in three months nothing.
+  // Here each is its own field.
+  this.oneBuildsForBrowser = async function () {
+    // ESM from CJS: dynamic import is the only door. Importing it runs no CLI — the script's
+    // `invokedDirectly` guard is false whenever argv[1] is not the script itself.
+    const { probeBrowserBundle } = await import("../scripts/browser-bundle.mjs");
+    const r = probeBrowserBundle();
+    return {
+      built: r.built,
+      ran: r.ran,
+      // TRUE would mean the probe is not browser-shaped, i.e. it proved nothing — the sandbox's
+      // missing `process` is the whole switch that sends `isNode` down its browser branch.
+      processDefined: r.processDefined,
+      // The "without polyfilling a Node built-in" half of the claim, as a count rather than a mood.
+      leakedCount: r.leaked.length,
+      leaked: r.leaked,
+      missingCount: r.missing.length,
+      missing: r.missing,
+      exposed: r.exposed,
+      bytes: r.bytes,
+      buildError: r.buildError ? String(r.buildError).slice(0, 400) : null,
+      runError: r.runError || null,
+    };
+  };
+}
+
 async function main() {
   const App = createApp();
   App.startService({ route: "test", port: PORT })
     .module("Client", Client)
     .module("App", App_)
-    .module("LoadBalancer", Balancer);
+    .module("LoadBalancer", Balancer)
+    .module("Browser", Browser);
 
   // `specs` is what makes this service TESTABLE rather than merely callable — it names the store a
   // saved spec is collected from, and its absence is why this repo's `specs/tests` sat empty with

@@ -1,0 +1,125 @@
+[
+ {
+  "title": "`c-one-package-serves-a-browser` \u2014 G-32 \u2014 A web project installs `systemlynx`, imports the client, and BUILDS \u2014 without polyfilling a Node built-in",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Browser",
+   "methodName": "oneBuildsForBrowser"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Browser",
+     "methodName": "oneBuildsForBrowser"
+    },
+    "title": "esbuild bundles the gap's own repro line (`import { Client, HttpClient, Dispatcher } from \"systemlynx\"`) against the LOCAL package for --platform=browser, and the bundle is then EXECUTED in a vm context with `process` undefined \u2014 asserted as six separate facts, because passing the build and failing the run is a real state, and a bundle whose first statement throws would satisfy a build-only check",
+    "savedEvaluations": [
+     {
+      "namespace": "results.built",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.ran",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.processDefined",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.leakedCount",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.leaked",
+      "expected_type": "array",
+      "validations": [
+       {
+        "name": "lengthEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.missingCount",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 0
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.exposed.Client",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "object"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.exposed.HttpClient",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "object"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.exposed.Dispatcher",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "object"
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]
