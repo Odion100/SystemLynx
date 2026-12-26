@@ -259,6 +259,15 @@ cd ~/Systemly/SystemLynx && npm run proof-second-client
   - results.results[0].id = client
   - results.results[0].via = body
 </run>
+<run title="THE SAME TWO QUESTIONS, ASKED OF THE STORE AN AGENT ACTUALLY DIALS — read-only, no seed, so this goes red if the live collection loses its alias vectors the way it had already lost them once" project="autobot">
+- AutobotShell.Concepts.ask({"question":"how do I get a second independent SystemLynx client","scope":"project:systemlynx","k":5}){title="the stranger's wording, against the live store rather than a scratch collection this spec built a second earlier"}
+  - results.results[0].id = client
+  - results.results[0].via = alias
+  - results.results[0].matched = SystemLynx Client
+- AutobotShell.Concepts.ask({"question":"does calling createClient twice give me two independent clients or do I need forceReload","scope":"project:systemlynx","k":5}){title="and the mechanism wording, reaching the same live concept by its body"}
+  - results.results[0].id = client
+  - results.results[0].via = body
+</run>
 </claim>
 
 ### §5 · `concept:version-coupling`, in the words that are already true
@@ -278,6 +287,12 @@ cd ~/Systemly/SystemLynx && npm run proof-silent-pairing
   - results.report.concepts >= 1
 - Autobot.Test.conceptsAsk({"question":"why does a connected SystemLynx service deliver no events while its methods still answer","scope":"project:systemlynx","k":3}){title="ask it the way an agent actually hits it — as an absence, not as a version problem"}
   - results.results[0].id = version-coupling
+  - results.results[0].score >= 0.75
+</run>
+<run title="THE SAME QUESTION, ASKED OF THE STORE AN AGENT ACTUALLY DIALS — read-only, no seed" project="autobot">
+- AutobotShell.Concepts.ask({"question":"why does a connected SystemLynx service deliver no events while its methods still answer","scope":"project:systemlynx","k":3}){title="the symptom in the words an agent arrives with, against the live store"}
+  - results.results[0].id = version-coupling
+  - results.results[0].via = body
   - results.results[0].score >= 0.75
 </run>
 </claim>
@@ -1107,3 +1122,33 @@ of STRENGTH, it is a question of WHICH WORLD. A seed proof reddens when an autho
 front proof reddens when the store a stranger reaches is wrong. **They catch disjoint defects**, and
 describing them as rungs of one ladder is what let eight green proofs coexist with a live store that
 answered nothing — because every instrument in the room was pointed at the same world.
+
+### DISCHARGED, 2026-12-25 evening — the repointing the amendment said was owed is in
+
+The read-only door the paragraph above names arrived with the shell restart at **18:58:53**. Probed
+before writing a line of proof, because asserting a shape I had not seen is the error this whole
+section is about:
+
+| asked of `AutobotShell.Concepts.ask`, live, no seed | answered |
+|---|---|
+| `"how do I get a second independent SystemLynx client"` | `client` **0.7929**, `via: alias`, `matched: "SystemLynx Client"` |
+| `"does calling createClient twice give me two independent clients or do I need forceReload"` | `client` **0.7757**, `via: body` |
+| `"why does a connected SystemLynx service deliver no events while its methods still answer"` | `version-coupling` **0.8049**, `via: body` |
+
+**Both asking claims now carry a second `<run>` against that door, beside the seed proof rather than
+instead of it** — which is the section above's own argument applied rather than restated: a seed proof
+reddens when an author rewords a body, a front proof reddens when the store a stranger reaches is
+wrong, and dropping either would blind this document to one of the two. The live blocks seed nothing
+and assert `via`, so the exact failure that produced the third correction — alias vectors absent from
+the live collection while every row carried them — now has an instrument pointed at it.
+
+**AND A COUNT IN THIS DOCUMENT WAS WRONG, found by counting rather than by reading my own summary of
+it.** Everything above says *three asking claims*. There are **two** — `c-a-second-client-is-not-a-reload`
+and the no-events claim — carrying **three ask steps** between them, because the first asks twice.
+The other proofs read by id (`conceptsAt`), which is a lookup and not a stranger's question. The
+sentences above are left as written; the number is corrected here.
+
+**What is deliberately NOT repointed:** the `conceptsAt` claims stay seed-only. A lookup resolves by
+id or alias and is a different question from retrieval-by-wording, so a live lookup would be a weaker
+instrument wearing the same shape — and the whole lesson of this section is that two instruments
+pointed at one world is the thing to avoid, not a second one added for symmetry.
