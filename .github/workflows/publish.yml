@@ -1,0 +1,87 @@
+# PUBLISH SystemLynx TO npm VIA TRUSTED PUBLISHING (OIDC).
+#
+# WHY THIS FILE EXISTS. For weeks the release ask was "give me a 6-digit OTP", and that was never the
+# mechanism. Measured 2026-12-26 from two independent shells: `npm whoami` resolves, while
+# `npm profile get` returns 403 on GET /-/npm/v1/user, and npm's own notice says tokens that bypass
+# 2FA are being restricted for direct publishing. That pattern is the granular/automation token
+# shape — and a granular token takes no OTP at all, so `npm publish --otp=` could not have worked.
+#
+# Trusted publishing is the path, and it is NOT a single npm-side switch: it needs a workflow to
+# assert the OIDC identity, and this repo had no `.github` directory at all. This is that workflow.
+# What remains genuinely his: arming the trusted publisher on npmjs.com for the `systemlynx` package,
+# naming this repository and this filename. Nothing here can do that half, by design.
+#
+# IT NEVER FIRES ON A PUSH. A publish is a release, and a release is a decision — so the only two
+# triggers are a `v*` tag and a manual dispatch. Pushing to master publishes nothing, which is the
+# conservative shape on purpose: arming the publisher must not change what an ordinary commit does.
+name: publish
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run the gate and pack, but do not publish"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # REQUIRED — this is what mints the OIDC token npm exchanges for publish rights.
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      # TRUSTED PUBLISHING NEEDS npm >= 11.5.1 AND setup-node SHIPS OLDER. Measured on the dev
+      # machine the same day: npm 10.9.4, which would fail with an armed publisher and report it as
+      # an auth problem rather than a version one.
+      - name: Use an npm that can do trusted publishing
+        run: |
+          npm install -g npm@latest
+          npm -v
+
+      - run: npm ci
+
+      # THE GATE IS THE SAME ONE A HUMAN RUNS — lint baseline, entrypoints, jest, client suite.
+      # Publishing past a red gate is how a broken floor reaches six consumers at once.
+      - name: Gate
+        run: npm run gate
+
+      # The browser-entry proof is deliberately OUTSIDE `npm run gate` because it fetches esbuild
+      # through npx and the gate must not need the network. CI has the network, so it runs here —
+      # this is the check that a web project can install this package and build.
+      - name: Browser entry builds and runs
+        run: npm run browser:bundle
+
+      # A TAG THAT DISAGREES WITH package.json IS A MIS-RELEASE, and it is silent otherwise: npm
+      # publishes whatever the manifest says and the tag becomes a lie about which code shipped.
+      - name: Tag must match the manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          echo "tag=$TAG manifest=$PKG"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::tag v$TAG does not match package.json $PKG"
+            exit 1
+          fi
+
+      - name: Pack (always, so a dry run still shows what would ship)
+        run: npm pack --dry-run
+
+      # `systemlynx-client` is NOT published here. It is TERMINAL at 3.4.1 and being deprecated once
+      # a browser can build against this package directly (G-32) — a workflow that keeps publishing
+      # it would re-create the two-package version skew the deprecation exists to end.
+      - name: Publish
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        run: npm publish
