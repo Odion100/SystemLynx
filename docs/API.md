@@ -19,6 +19,7 @@ For a high-level introduction see the [README](./README.md).
 - [HttpClient](#httpclient)
 - [ServerManager](#servermanager)
 - [Dispatcher](#dispatcher)
+- [SocketDispatcher](#socketdispatcher)
 
 ---
 
@@ -1289,3 +1290,84 @@ events. Two things to know:
 - **Reserved event names.** `connect`, `disconnect`, `connect_error` and the rest of socket.io's
   lifecycle set are reserved: subscribing to one listens to the transport rather than to a room, and
   the client relies on that to settle a socket that cannot connect.
+
+---
+
+## SocketDispatcher
+
+The Client's socket-facing half. A [Dispatcher](#dispatcher) gives a module `on`/`once`/`emit`
+in-process; SocketDispatcher is what makes those verbs reach across the wire — it opens the module's
+socket, forwards what arrives, and reference-counts the rooms the module is listening to. You never
+construct one: `Client.loadService` applies it to each module, and the module is the dispatcher.
+
+```js
+const service = await createClient().loadService(url);
+
+const off = service.Orders.on("order_placed", (data, event) => {
+  // data is the payload; event is { id, name, data, type }
+});
+
+off();                       // leaves the room when the last listener goes
+service.Orders.disconnect(); // closes the socket
+```
+
+### Subscriptions are reference-counted, and the count is what talks to the server
+
+`on(name, cb)` returns an **unsubscribe function**, and that function is the only thing that leaves a
+room. The wire traffic is driven by the count, not by each listener:
+
+| | |
+|---|---|
+| first listener for a name (0 → 1) | emits `subscribe <name>` |
+| second, third listener | nothing goes out — the room is already joined |
+| unsubscribe down to 0 | emits `unsubscribe <name>` |
+
+`once` subscribes the same way and unsubscribes when it fires — or when you call its returned
+function before it fires, whichever happens first, never both. `$clearEvent(name)` drops every
+listener for a name and sends the `unsubscribe`; `destroy()` sends one for every room it holds.
+
+**So dropping a listener reference is not leaving a room.** If you discard the function `on` returned,
+the count never falls, the `unsubscribe` is never sent, and the server keeps publishing to a room
+nobody reads.
+
+### Reserved names listen to the TRANSPORT, not to a room
+
+`connect`, `disconnect`, `error` and `connect_error` are reserved. Subscribing to one attaches a local
+listener and sends **no** `subscribe` — there is no room by that name, and treating one as a room is
+how a lifecycle event would get mistaken for a message.
+
+```js
+service.Orders.on("connect_error", (err) => { /* the socket could not be established */ });
+```
+
+`connect_error` is the one worth knowing. Socket.io's own lifecycle never reaches `onAny`, so before
+it was forwarded explicitly nothing could listen for a socket that would not connect, and an
+`await` on `"connect"` had nothing to lose the race to — the promise simply never settled. It fires
+**once per failed attempt** while socket.io retries, so a one-shot listener should unsubscribe itself.
+
+### Reconnect re-sends the rooms
+
+On every `connect` — the first one and each reconnect — every room with a live count is re-subscribed.
+A module that was listening before the drop is listening again afterwards, without the caller
+re-registering anything.
+
+### Re-application REPLACES the socket, and never stacks one
+
+Applying SocketDispatcher to a dispatcher that already has one tears the old socket down first: its
+listeners are removed so it cannot emit on its way out, it is disconnected, and the subscription
+counts carry over to be re-sent on the new socket's `connect`. The state lives on the dispatcher
+itself, so a re-application swaps the socket *underneath* the existing wrappers rather than wrapping
+the wrappers again.
+
+This is not a detail. When re-application stacked instead of replaced, the old socket was reachable
+only through `dispatcher.disconnect`, which the next application overwrote — so every reconnect left
+a live socket nobody could close. A consumer measured **34,418** of them (RFC 010).
+
+### The room name IS the event name — and disagreeing is silent
+
+This end emits `subscribe`/`unsubscribe` carrying an **event name**
+([`SocketDispatcher.js:84`, `:91`](../systemlynx/Client/components/SocketDispatcher.js)). The server
+end — [`SocketEmitter`](#servermodule) — turns those into socket.io room join/leave and publishes
+with `socket.to(name).emit(name, …)`. The two ends must agree on the name, and **nothing errors if
+they do not**: the subscriber simply never hears anything, which reads as "no event has happened yet"
+rather than as a fault.

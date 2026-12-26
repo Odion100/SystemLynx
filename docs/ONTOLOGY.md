@@ -240,16 +240,17 @@ last emits `unsubscribe`.
 <relation verb="applies-to" to="concept:reserved-argument-names" relationship="a top-level file or files property is taken out of the arguments and re-routes the whole call as an upload, so the two words are a wire contract rather than argument names" />
 </concept>
 
-<concept id="socket-dispatcher" label="SocketDispatcher">
+<concept id="socket-dispatcher" label="SocketDispatcher" docs="corpus:systemlynx:docs/API.md#SocketDispatcher">
 The Client's socket-facing half: it opens the module's socket, forwards subscribed events, and
 reference-counts rooms. **It forwards socket.io's own lifecycle events too — `connect`, `disconnect`, `error`, `connect_error` — which is what lets a failed connection be
 HEARD. Before that, `onAny` never saw them and a socket that could not connect left its caller
 waiting forever with nothing thrown.**
 
-**NOTHING DOCUMENTS THIS CONCEPT**, so `docs=` is absent. It is authored in slice 1 rather than with
-the internals because §7's declared pair with `concept:dispatcher` is slice-1 content — an unjoined
-near-twin reads as a duplicate for as long as it stands, and the edge is the only thing that says
-otherwise.
+It is reference-counted per ROOM, not per listener: `subscribe` goes out on 0 → 1 and `unsubscribe`
+on 1 → 0, so dropping the function `on` returned is not the same as leaving a room — the count never
+falls and the server keeps publishing to a room nobody reads. Re-application REPLACES the socket
+rather than stacking one; when it stacked, every reconnect left a live socket nobody could close
+(34,418 of them, measured by a consumer — RFC 010).
 
 **Why:** so a connection that fails is an event somebody can hear, rather than a promise that never
 settles.
