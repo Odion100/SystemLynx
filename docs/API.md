@@ -1247,6 +1247,24 @@ error that never happened, while the answer sits in the fields beside it.** That
 message varies: it is taken from your return value if you supplied one, and generated if you did not,
 so the same mistake looks like your own error in one case and like a framework error in the other.
 
+**AND IT IS WORSE THAN AN ERROR-RANGE TRAP, because the field is never inert above 100.** All three
+bands measured:
+
+| `status` you return | HTTP answered | the payload | the caller |
+|---|---|---|---|
+| under 100 | `200` | intact in `returnValue` | resolves — the field is ignored |
+| 100–399 | **that code** | intact in `returnValue` | resolves |
+| 400 and up | that code | **spread to top level** | **rejects** |
+
+So returning `status: 201` answers **201**, and `status: 399` answers **399** — a method that merely
+*reports* a status has been setting its own response code the whole time, quietly, on every
+successful call.
+
+**This is why the trap hides, and the distribution is the worst possible one.** Exercise a
+transcribing door against a success and it looks correct: 2xx in, 2xx out, the object intact. It
+misbehaves only on the refusal it exists to report. *"I tested it and it was fine"* is not evidence
+either way, and both projects that hit this reached the error band only by accident.
+
 **If you are REPORTING a status rather than SETTING one, name the field something else** —
 `httpStatus`, `bodyStatus`. This bit two projects independently on 2026-12-26, from opposite sides:
 a transcribing door whose entire job is to report what came off the wire is exactly the kind of
