@@ -444,6 +444,80 @@ function App_() {
       if (App && App.close) await new Promise((r) => App.close(r));
     }
   };
+  // G-126 half two · c-a-dead-handle-recovers-without-a-restart. Probes THROUGH A MODULE, because
+  // that is the only place `useService` lives — it is on the systemContext a module is applied with,
+  // never on the App object, and reaching for `App.useService` is the wrong door. Reports three
+  // readings of the same surface and decides none of them: dead at boot, dead on the triggering
+  // access (by design — useService is synchronous and published), alive on the next one.
+  this.aDeadHandleRecovers = async function () {
+    const peerPort = takePort();
+    const consumerPort = takePort();
+    const Consumer = createApp();
+    Consumer.loadService("Peer", `http://localhost:${peerPort}/peer`, { limit: 1, wait: 50 });
+    Consumer.module("Probe", function () {
+      this.reach = () => {
+        const svc = this.useService("Peer");
+        return { keys: Object.keys(svc), hasThing: Boolean(svc && svc.Thing) };
+      };
+    });
+    let Peer = null;
+    let consumerSystem = null;
+    try {
+      const failed = new Promise((r) => Consumer.on("failed_connection", () => r("emitted")));
+      const system = await new Promise((r) =>
+        Consumer.startService({ route: "consumer", port: consumerPort }).on("ready", r),
+      );
+      consumerSystem = system;
+      const bootOutcome = await settled(failed, 8000);
+      const probe = system.modules.find((m) => m.name === "Probe").module;
+
+      const atBoot = probe.reach();
+
+      // The peer arrives late — the whole point of the gap.
+      Peer = createApp();
+      Peer.module("Thing", function () {
+        this.value = async () => ({ ok: true });
+      });
+      await new Promise((r) => Peer.startService({ route: "peer", port: peerPort }).on("ready", r));
+
+      const landed = new Promise((r) => Consumer.on("service_loaded:Peer", () => r("emitted")));
+      const onTrigger = probe.reach(); // the access that TRIGGERS; still bare by design
+      const landedOutcome = await settled(landed, 8000);
+      const afterTrigger = probe.reach();
+
+      // A real remote call, not a shape that merely looks right.
+      let callAnswer = null;
+      try {
+        const svc = probe.useService("Peer");
+        callAnswer = svc && svc.Thing ? JSON.stringify(await svc.Thing.value()) : null;
+      } catch (e) {
+        callAnswer = `threw: ${(e && e.message) || e}`;
+      }
+
+      return {
+        bootOutcome,
+        deadAtBoot: atBoot.hasThing === false && atBoot.keys.length === 0,
+        deadOnTriggeringAccess: onTrigger.hasThing === false,
+        landedOutcome,
+        aliveAfter: afterTrigger.hasThing === true,
+        callAnswer,
+        restarted: false,
+      };
+    } finally {
+      // A RECOVERED CLIENT HOLDS A SOCKET and closing the App does not close it — the socket belongs
+      // to the client the consumer LOADED, not to the server it runs. Left open it keeps this door's
+      // process alive, which is a hang rather than a failure.
+      for (const svc of (consumerSystem && consumerSystem.services) || []) {
+        try {
+          if (svc.client && typeof svc.client.disconnect === "function") svc.client.disconnect();
+        } catch {
+          /* a client that never loaded has nothing to let go of */
+        }
+      }
+      if (Peer && Peer.close) await new Promise((r) => Peer.close(r));
+      if (Consumer && Consumer.close) await new Promise((r) => Consumer.close(r));
+    }
+  };
 }
 
 // ── Test.HttpClient ──────────────────────────────────────────────────────────────────────────

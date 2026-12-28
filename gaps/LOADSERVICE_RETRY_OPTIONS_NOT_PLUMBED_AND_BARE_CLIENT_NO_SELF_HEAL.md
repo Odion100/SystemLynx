@@ -207,7 +207,82 @@ cd ~/Systemly/SystemLynx && npx jest systemlynx/App --forceExit
 <test>Test.App.consumerSetsItsOwnPatience</test>
 </claim>
 
-<claim id="c-a-dead-handle-recovers-without-a-restart" by="systemlynx" kind="contractual">When the peer a consumer loaded was down at boot and later comes up, the consumer reaches a working surface without restarting its own process</claim>
+<claim id="c-a-dead-handle-recovers-without-a-restart" by="systemlynx" kind="contractual" state="met" at="1798463000000" note="MET 2026-12-28, and the ordering the design set was honoured: this waited behind G-31's Fix 1 (e16f6d1) so a lazy re-attempt could not turn a dead handle into a hung call. MECHANISM: loadServices.js now extracts loadOne(serviceData) and both callers use it - boot maps every entry through it, and a new system.reattachService(name) calls it for ONE entry that never loaded. useService triggers that when the entry is unloaded. The in-flight promise is stored on the entry so concurrent callers share one attempt, and CLEARED on settle so a later access retries rather than being pinned to the first failure; an unknown name returns null, which is distinguishable from attempting. THREE DECISIONS THE DESIGN LEFT OPEN, made here and recorded in the block below rather than escalated: (1) useService is SYNCHRONOUS and published, so the triggering access is not awaited - it still gets the bare client and still fails as loudly as before, and the NEXT access reaches a working surface. Making it async would break every caller in every consumer to serve a recovery case. The claim says without a RESTART, not on the first try. (2) reattachService is NON-ENUMERABLE, because App.test.js asserts the system object has exactly six keys - a plain assignment added a seventh and reddened it, which is the suite correctly refusing an unrequested surface change. (3) The probe goes through a MODULE, because useService lives on the systemContext a module is applied with and not on App - reaching for App.useService is the wrong door and cost a cycle. PROVED BY REDDENING against the pre-fix code: the door reports landedOutcome NEVER SETTLED, aliveAfter false and callAnswer null, and ONLY that door moves. TWO FINDINGS AGAINST MY OWN WORK while proving it, both from the falsification rather than from the green run: the jest lock had no deadline of its own, so against pre-fix code it hung at jest's two-minute ceiling instead of failing - the discipline G-31's claims established in this repo, which this test did not follow until it was caught; it now fails at 8032ms naming 'NEVER ARRIVED: service_loaded:Peer'. And a recovered client holds a socket that closing the App does not close, so both the suite and the door now disconnect it or the process never exits. Gate green on all four legs: lint 37 of 37, entrypoints 6/6, 29 suites / 216 jest, doors 15/15 with 76 assertions. SAME DELIVERY CAVEAT AS EVERY OTHER FIX HERE: source only - npm's latest is 3.6.2 and no consumer has any of this.">
+When the peer a consumer loaded was down at boot and later comes up, the consumer reaches a working
+surface without restarting its own process.
+
+**What was true before.** `loadServices` runs once, at init. A peer that was down for the few
+seconds of boot left `serviceData.client` as the bare `{}` it was initialised with, and nothing ever
+replaced it — so `useService` handed back `{}` for the life of the process and the caller got a
+`TypeError` on a module that genuinely exists. The only recovery was a restart, and nothing anywhere
+said so.
+
+**Access is what triggers recovery, and that is the design's recorded choice** over a background
+retry loop: a framework that spends a consumer's sockets on a schedule nobody chose is getting in
+the way, while asking for the service is the moment the consumer has declared they need it.
+
+**The triggering access still fails.** `useService` is synchronous and published, so it was not made
+async to serve a recovery case — the call that triggers the re-attempt gets the bare client exactly
+as it did before, and the next one reaches a working surface. A consumer that wants to wait has the
+event that already existed: `App.on("service_loaded:<name>")`, which the re-attempt emits through
+the same path as the boot load.
+
+<test>Test.App.aDeadHandleRecovers</test>
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/App/tests/deadHandleRecovers.test.js --forceExit
+</cmd>
+
+<cmd>
+cd ~/Systemly/SystemLynx && npm run doors
+</cmd>
+</claim>
+
+## Decision — three things the design left open, settled while building · 2026-12-28 · systemlynx
+
+The design chose *lazy re-attempt on access* over a background retry loop and stopped there. Three
+sub-decisions were left open, and each is recorded here rather than taken quietly, because each one
+could reasonably have gone the other way.
+
+**`useService` stays SYNCHRONOUS.** The access that triggers the re-attempt cannot await it, so that
+caller gets the bare client and fails exactly as it does today. The alternative — making `useService`
+return a promise — would break every caller in every consumer, to improve a case that used to be
+permanent and is now merely second-try. The claim's own sentence is *without restarting*, not *on the
+first try*, and the event a consumer can wait on already existed.
+
+**`reattachService` is NON-ENUMERABLE, and the suite is what decided it.** A plain assignment put a
+seventh key on the system object and reddened `App.test.js`, which asserts exactly six — so that
+shape is a contract rather than an accident. It is defined the way `SocketDispatcher` defines
+`__socketState`: reachable by name, invisible to `Object.keys`, published surface unchanged. Widening
+the system object would be a change nobody asked for, paid by every consumer forever.
+
+**A failed re-attempt clears its in-flight promise.** The alternative — keeping the rejected promise
+— would pin the entry to its first failure forever, which is the same permanence this gap was filed
+about, moved one level up. So concurrent callers share one attempt, and a later access is free to try
+again.
+
+**And one thing deliberately NOT done:** nothing retries on a timer, nothing re-attempts an entry
+that loaded and later went silent. A client that loaded once has `reconnect` and the retry behaviour
+G-103 and G-31 settled; this is only about the entry that NEVER loaded.
+
+## Both halves are built, and this leaf still must not say `resolved` — 2026-12-28, systemlynx
+
+Both claims are **met**, both carry a `<test/>` that runs, and both reddened against the pre-fix
+code. The leaf stays unresolved on purpose, for the same reason G-31's does and it is the only thing
+about this gap the filer can actually feel.
+
+**The fix is in source and in no published package.** npm's latest `systemlynx` is **3.6.2**; the
+manifest here is **3.7.0**, and the registry 404s at the version endpoint for both `3.6.3` and
+`3.7.0` — checked direct, so nothing is staged either. A `resolved=` would be read as *"install it
+and your bare client heals."* buAPI would install `3.6.2` and get neither half.
+
+It resolves when the package publishes. Nothing else is owed: half one landed `928bc17`, half two is
+below, and the filer's own measurements were right about half one's cause and wrong about nothing.
+
+**One inconsistency left deliberately alone:** this leaf carries no `state=`, while the document says
+ACCEPTED in its own heading and G-31's leaf carries `state="accepted"`. Writing it here would fire to
+`buAPI|systemlynx` for a state the document has recorded since 2026-12-25, so it is named rather than
+pressed — it belongs with whoever next touches this leaf for a reason of its own.
 
 <ontology label="loadService retry options are not plumbed and a bare client does not self-heal" scope="project:systemlynx" at="1798240000000">
 

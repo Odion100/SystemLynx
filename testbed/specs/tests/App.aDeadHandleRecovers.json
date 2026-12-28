@@ -1,0 +1,24 @@
+[
+ {
+  "title": "`c-a-dead-handle-recovers-without-a-restart` — G-126 half two — When the peer a consumer loaded was down at boot and later comes up, the consumer reaches a working surface without restarting",
+  "namespace": { "serviceId": "Test", "moduleName": "App", "methodName": "aDeadHandleRecovers" },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": { "serviceId": "Test", "moduleName": "App", "methodName": "aDeadHandleRecovers" },
+    "title": "Dead at boot, still dead on the access that TRIGGERS recovery, alive on the next one — and the surface answers a real remote call. All four are asserted because the first is what makes the test non-trivial (a peer that was up all along would pass without the fix), the second is the synchronous-useService decision held to, and the last is the difference between a shape that looks right and a service that works",
+    "savedEvaluations": [
+     { "namespace": "results.bootOutcome", "expected_type": "string", "validations": [ { "name": "strEquals", "value": "resolved" } ], "save": true },
+     { "namespace": "results.deadAtBoot", "expected_type": "boolean", "validations": [ { "name": "boolEquals", "value": true } ], "save": true },
+     { "namespace": "results.deadOnTriggeringAccess", "expected_type": "boolean", "validations": [ { "name": "boolEquals", "value": true } ], "save": true },
+     { "namespace": "results.landedOutcome", "expected_type": "string", "validations": [ { "name": "strEquals", "value": "resolved" } ], "save": true },
+     { "namespace": "results.aliveAfter", "expected_type": "boolean", "validations": [ { "name": "boolEquals", "value": true } ], "save": true },
+     { "namespace": "results.callAnswer", "expected_type": "string", "validations": [ { "name": "strEquals", "value": "{\"ok\":true}" } ], "save": true }
+    ]
+   }
+  ]
+ }
+]

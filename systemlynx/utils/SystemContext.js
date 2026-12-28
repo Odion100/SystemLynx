@@ -48,8 +48,25 @@ module.exports = function SystemContext(system) {
   context.useService = function (serviceName) {
     const caller = callerOf(this);
     emitCoupling(caller, "use_service", serviceName);
-    const client =
-      (system.services.find((s) => s.name === serviceName) || {}).client || {};
+    const entry = system.services.find((s) => s.name === serviceName) || {};
+
+    // G-126 half two — ACCESS IS WHAT TRIGGERS RECOVERY. An entry whose peer was down at boot still
+    // holds the bare `{}` it was initialised with, and `loadServices` only runs once, so without
+    // this the service is unreachable until the process restarts. Asking for it is the moment the
+    // consumer has declared they need it, which is the only moment a framework should spend a socket.
+    //
+    // DELIBERATELY NOT AWAITED, and this is the sub-decision the design left open. `useService` is
+    // SYNCHRONOUS and published — making it async to serve a recovery case would break every caller
+    // in every consumer to fix a case that used to be permanent. So the access that TRIGGERS the
+    // re-attempt still gets the bare client and still fails exactly as loudly as it does today; the
+    // next one reaches a working surface. A consumer that wants to wait has the event that already
+    // exists: `App.on("service_loaded:<name>")`, which the re-attempt emits through the same path as
+    // the boot load. The property this buys is the claim's: reached without a RESTART, not reached
+    // on the first try.
+    if (!entry.loaded && typeof system.reattachService === "function")
+      system.reattachService(serviceName);
+
+    const client = entry.client || {};
     if (!caller) return client; // no caller context — return the shared client unchanged
 
     // Caller-bound view: accessing a module comes back as a lightweight copy (Object.create) that
