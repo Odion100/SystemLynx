@@ -478,8 +478,27 @@ function Http() {
   //     the Router on every error response, so a stranger on the port is distinguishable from the
   //     service itself.
   // Found because a consumer checked their VERSION before believing either of us.
-  this.errorBodyCarriesTheServiceMark = async function (port) {
-    const url = `http://localhost:${port || PORT}/test/HttpClient/alwaysThrows`;
+  // STANDS ITS OWN SERVICE UP, like every other door here. It used to dial THIS process's own
+  // `Test.HttpClient.alwaysThrows` at `PORT`, which made it the one door that could not run unless
+  // the testbed was already serving — order-dependent, and broken outright the moment the port moved
+  // or the hand-started process was down. Found by `scripts/doors-gate.js`, which calls these doors
+  // in process and got `ECONNREFUSED ::1:6320` from this one alone.
+  //
+  // AND THE FIXTURE HAS TO BE A REAL SYSTEMLYNX SERVICE, not an express route: the thing under test
+  // is the shape the ROUTER produces from a thrown `{status, message}`, and a hand-built express 404
+  // is a different shape — asserting against one is how I reported "no status anywhere" and had to
+  // retract it. The sibling door above uses express deliberately, because ITS subject is what
+  // HttpClient does with any responding server; this one's subject is the framework's own body.
+  this.errorBodyCarriesTheServiceMark = async function () {
+    const ownPort = takePort();
+    const App = createApp();
+    App.module("Thrower", function () {
+      this.alwaysThrows = function () {
+        throw { status: 418, message: "deliberate — the error-body contract's fixture" };
+      };
+    });
+    await new Promise((r) => App.startService({ route: "fixture", port: ownPort }).on("ready", r));
+    const url = `http://localhost:${ownPort}/fixture/Thrower/alwaysThrows`;
     try {
       await HttpClientForDoors.request({ method: "post", url, body: { __arguments: [] } });
       return { outcome: "resolved" };
@@ -498,6 +517,8 @@ function Http() {
         // Gone, because a body was thrown rather than the axios error.
         isAxiosErrorGone: !(e && e.isAxiosError),
       };
+    } finally {
+      if (App && App.close) await new Promise((r) => App.close(r));
     }
   };
 
@@ -817,4 +838,16 @@ async function main() {
   console.log(`[${SERVICE_ID}] :${PORT} — doors for the framework's own behaviour (dev only)`);
 }
 
-main();
+// TWO CONSUMERS, ONE SET OF DOORS — the same split `scripts/browser-bundle.mjs` uses, and for the
+// same reason. Required, this file hands over the module constructors and starts nothing; run, it
+// boots the service and registers with the hub.
+//
+// WHY IT MATTERS RATHER THAN BEING TIDY: a `<test/>` chip resolves only while this process is up,
+// and this process is started by hand. So every proof on a systemlynx claim read green from the
+// seat that started it and unresolvable from everybody else's — the failure BUApp's RFC-74 measured
+// and `rfc-execution` gained a section for. `scripts/doors-gate.mjs` calls these same constructors
+// IN PROCESS and evaluates the same saved spec files, so the gate proves what the chips prove with
+// nothing standing. The door stays, for probing a live system; the gate is what survives the author.
+module.exports = { Client, App: App_, LoadBalancer: Balancer, Browser, HttpClient: Http, SERVICE_ID };
+
+if (require.main === module) main();
