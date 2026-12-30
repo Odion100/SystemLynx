@@ -604,7 +604,7 @@ Listens for a lifecycle event on the App. Returns an unsubscribe function.
 | `"ready"` | system object | Fires when the App has fully initialized — service started, all modules loaded, all remote services connected |
 | `"service_loaded"` | service object | Fires each time a remote service finishes connecting |
 | `"service_loaded:<name>"` | service object | Fires when the named service finishes connecting |
-| `"failed_connection"` | `{ err, name, url }` | Fires when a remote service fails to connect |
+| `"failed_connection"` | `{ err, ...the service entry }` | Fires when a remote service fails to connect. The whole entry is spread, so alongside `name` and `url` you also get `limit` and `wait` as the caller set them, and `err` is the full **array** of attempt errors from `loadConnectionData` — one per attempt, which is how you count what patience was actually spent |
 
 ```javascript
 App.on("ready", function (system) {
@@ -1188,6 +1188,10 @@ const data = await HttpClient.request({
 
 ---
 
+## Errors — what a failed call throws, and how to tell a refusal from a dead service
+
+*(This is its own section rather than a subheading of [HttpClient](#httpclient) for a retrieval reason, not an editorial one: `## HttpClient` is large enough to be split by size, which buries its subheadings inside unnamed chunks. A consumer asking "what does a failed call actually throw" got the server's `error` event instead of this. Measured 2026-12-30.)*
+
 ### What a rejection actually carries
 
 **On failure you are rejected with the SERVER'S BODY, not with an Error wrapping it.** If a method
@@ -1284,6 +1288,8 @@ version and are enumerable besides. (And being non-enumerable, `SystemLynxRespon
 directly.)
 
 ---
+
+## HttpClient, continued
 
 ### HttpClient.upload(options)
 
