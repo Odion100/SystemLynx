@@ -1,0 +1,125 @@
+[
+ {
+  "title": "`c-no-socket-is-opened-for-a-non-manifest` — G-197 — A non-manifest reconnect opens NO socket and costs the service nothing: rebuild() never reaches SocketDispatcher.apply, so the live connection is neither replaced nor dropped",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Client",
+   "methodName": "nonManifestKeepsTheLiveSocket"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Client",
+     "methodName": "nonManifestKeepsTheLiveSocket"
+    },
+    "title": "A real service holds the socket while a separate front server answers connection data and is flipped to HTML mid-call — the live shape of the fault, and what keeps the socket alive to be observed at all. NOTHING HERE ASSERTS ON `laggingLiveBefore`/`laggingLiveAfter`: with the guard deleted, server-side clientsCount reads UNCHANGED at +50ms through +2000ms because socket.io reaps a vanished client only on its ping timeout, so that count does not lag the truth by a little, it lags it past any test window and goes green against the broken code. The four assertions below each flip under falsification: identity swapped, the live connection dropped to connected=false, the new socket's URI reading literally `undefined//undefined//undefined`, and the caller handed a TypeError about forEach",
+    "savedEvaluations": [
+     {
+      "namespace": "results.socketIdentityHeld",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.connectedBefore",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.connectedAfter",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.uriAfterIsUnchanged",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.uriAfterNamesUndefined",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.reconnectErrored",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.errorName",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "Error"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysNotAServiceManifest",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.mentionsForEach",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

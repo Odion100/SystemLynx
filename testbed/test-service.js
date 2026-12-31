@@ -277,6 +277,175 @@ function Client() {
       await peer.close();
     }
   };
+
+  // G-197 · c-a-non-manifest-is-a-failed-attempt, c-a-non-manifest-counts-as-an-attempt,
+  // c-the-refusal-names-what-answered — the FIRST-CONNECT entry point.
+  //
+  // THE ATTEMPT COUNT IS THE DISCRIMINATING INSTRUMENT AND ELAPSED TIME IS NOT, which the filer
+  // caught in their own claim before anyone built this: a refused connection rejects at
+  // ECONNREFUSED speed while a 200 costs a full round trip per attempt, so wall-clock differs even
+  // when the schedule is identical. Broken this reads 1 attempt — the non-manifest RESOLVED, so the
+  // retry machinery never ran at all — and the caller is handed a TypeError about `modules.forEach`.
+  // Fixed it reads `limit`, and the sentence names what answered instead of naming our destructure.
+  this.nonManifestIsAFailedAttempt = async function () {
+    const port = takePort();
+    const url = `http://localhost:${port}/profiles`;
+    // A dev server's history fallback: 200 text/html for every path — the exact answer a restarting
+    // api behind a static server gives, and the one answer that used to resolve as connection data.
+    const html =
+      '<!DOCTYPE html>\n<html lang="en"><head><title>App</title></head><body><div id="root"></div></body></html>';
+    const server = await new Promise((r) => {
+      const s = express()
+        .use((req, res) => res.status(200).type("html").send(html))
+        .listen(port, () => r(s));
+    });
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      let outcome = "resolved";
+      let attempts = null;
+      let rejectionIsArray = null;
+      let errorName = null;
+      let message = "";
+      try {
+        await createClient().loadService(url, { limit: 4, wait: 10 });
+      } catch (err) {
+        outcome = "rejected";
+        rejectionIsArray = Array.isArray(err);
+        const last = rejectionIsArray ? err[err.length - 1] : err;
+        attempts = rejectionIsArray ? err.length : 1;
+        errorName = (last && last.name) || typeof last;
+        message = (last && last.message) || String(last);
+      }
+      return {
+        outcome,
+        attempts,
+        rejectionIsArray,
+        errorName,
+        message,
+        // READS of the sentence, not verdicts on it — the door does not know which value is good.
+        urlInMessage: message.includes(url),
+        saysAnswered: message.includes("was answered"),
+        saysNotAServiceManifest: message.includes("not a service manifest"),
+        saysWhatArrived: message.includes("<!DOCTYPE html>"),
+        mentionsForEach: message.includes("forEach"),
+      };
+    } finally {
+      console.error = quiet;
+      await new Promise((r) => server.close(r));
+    }
+  };
+
+  // G-197 · c-no-socket-is-opened-for-a-non-manifest — the RECONNECT entry point, and the half the
+  // filer had not seen when they filed. In `rebuild()`, `SocketDispatcher.apply` runs ABOVE the
+  // `modules.forEach`, and re-application REPLACES the connection: the live socket is
+  // `removeAllListeners()`'d and disconnected, then a new one is opened against
+  // `namespace: undefined`. So a non-manifest did not merely open a junk socket — IT COST THE
+  // SERVICE ITS WORKING ONE, and the reported TypeError was the second event rather than the first.
+  //
+  // THE INSTRUMENT IS THE CLIENT-SIDE SOCKET, AND `clientsCount` IS A TRAP I FELL IN FIRST.
+  // Falsification is what caught it: with the guard deleted, server-side `clientsCount` reads
+  // UNCHANGED at +50ms, +300ms, +1000ms and +2000ms, because socket.io's server only reaps a
+  // vanished client on its ping timeout — tens of seconds, far outside any test window. So the
+  // count is not wrong, it LAGS, which is worse than wrong: resting the claim on it produces a
+  // green against the broken code. It is still reported below, labelled, so the next reader
+  // inherits the dead end instead of re-deriving it. DO NOT ASSERT ON IT.
+  //
+  // What discriminates, all three measured against the unguarded code: the socket's IDENTITY
+  // (`SocketDispatcher.apply` replaces the object — held fixed, swapped broken), whether the live
+  // connection SURVIVED (`connected` — true fixed, false broken, the cost the filer had not seen),
+  // and the new socket's own URI, which broken reads literally `undefined//undefined//undefined`.
+  // That last one is a POSITIVE observation of the junk socket rather than an inference from an
+  // absence, which is why it is here: an absence cannot tell "nothing was opened" from
+  // "something was opened and I could not see it".
+  //
+  // THE REAL SERVICE HOLDS THE SOCKET; A SEPARATE FRONT SERVER ANSWERS CONNECTION DATA and is
+  // flipped to HTML mid-call. That is the live shape of the fault — a static server answering the
+  // discovery URL while the api half restarts — and it is also what keeps the socket alive to be
+  // observed at all: closing the real service would destroy the instrument along with the
+  // connection, leaving a green that proves only that a dead service has no sockets.
+  this.nonManifestKeepsTheLiveSocket = async function () {
+    const realPort = takePort();
+    const frontPort = takePort();
+    const realUrl = `http://localhost:${realPort}/real`;
+    const frontUrl = `http://localhost:${frontPort}/front`;
+    const App = createApp();
+    App.module("Thing", function () {
+      this.ping = function () {
+        return { pong: true };
+      };
+    });
+    let front;
+    let serveManifest = true;
+    const quiet = console.error;
+    try {
+      await new Promise((r) => App.startService({ route: "real", port: realPort }).on("ready", r));
+
+      // The front hands back the REAL manifest with `serviceUrl` rewritten to itself, so the
+      // client's socket points at the real service while its reconnect comes back here to be flipped.
+      const manifest = await HttpClientForDoors.request({ url: realUrl });
+      front = await new Promise((r) => {
+        const s = express()
+          .use((req, res) =>
+            serveManifest
+              ? res.json({ ...manifest, serviceUrl: frontUrl })
+              : res
+                  .status(200)
+                  .type("html")
+                  .send('<!DOCTYPE html>\n<html lang="en"><body><div id="root"></div></body></html>')
+          )
+          .listen(frontPort, () => r(s));
+      });
+
+      const client = createClient();
+      const Service = await client.loadService(frontUrl);
+      await new Promise((r) => setTimeout(r, 400));
+
+      const liveBefore = App.WebSocket.engine.clientsCount;
+      const socketBefore = Service.__socketState && Service.__socketState.socket;
+      const connectedBefore = !!(socketBefore && socketBefore.connected);
+      const uriBefore = (socketBefore && socketBefore.io && socketBefore.io.uri) || "";
+
+      // The api half "restarts": the discovery URL starts answering with the static shell instead.
+      serveManifest = false;
+      console.error = () => {};
+      const reconnect = await new Promise((r) =>
+        Service.resetConnection((err) => r(err === undefined ? null : err))
+      );
+      await new Promise((r) => setTimeout(r, 400));
+
+      const socketAfter = Service.__socketState && Service.__socketState.socket;
+      const last = Array.isArray(reconnect) ? reconnect[reconnect.length - 1] : reconnect;
+      const message = (last && last.message) || (last === null ? "" : String(last));
+
+      const uriAfter = (socketAfter && socketAfter.io && socketAfter.io.uri) || "";
+      const observed = {
+        // LAGGING, NOT AN INSTRUMENT — see the note above. Reported, never asserted.
+        laggingLiveBefore: liveBefore,
+        laggingLiveAfter: App.WebSocket.engine.clientsCount,
+        uriAfter,
+        uriAfterNamesUndefined: String(uriAfter).includes("undefined"),
+        uriAfterIsUnchanged: uriAfter === uriBefore,
+        connectedBefore,
+        connectedAfter: !!(socketAfter && socketAfter.connected),
+        socketIdentityHeld: socketBefore === socketAfter,
+        reconnectErrored: reconnect !== null,
+        errorName: (last && last.name) || (last === null ? "none" : typeof last),
+        saysNotAServiceManifest: message.includes("not a service manifest"),
+        mentionsForEach: message.includes("forEach"),
+      };
+      try {
+        client.unloadService(frontUrl);
+      } catch {
+        /* the handle is being discarded either way */
+      }
+      return observed;
+    } finally {
+      console.error = quiet;
+      if (front) await new Promise((r) => front.close(r));
+      if (App && App.close) await new Promise((r) => App.close(r));
+    }
+  };
 }
 
 // ── Test.App ─────────────────────────────────────────────────────────────────────────────────

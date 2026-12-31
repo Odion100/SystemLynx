@@ -1,0 +1,125 @@
+[
+ {
+  "title": "`c-a-non-manifest-is-a-failed-attempt` + `c-a-non-manifest-counts-as-an-attempt` + `c-the-refusal-names-what-answered` — G-197 — A URL that answers 200 with something that is not a service manifest is a FAILED ATTEMPT at first connect: it is retried on the same schedule as a refused connection, and the refusal names what answered instead of naming the client's own destructure",
+  "namespace": {
+   "serviceId": "Test",
+   "moduleName": "Client",
+   "methodName": "nonManifestIsAFailedAttempt"
+  },
+  "Before": [],
+  "Events": [],
+  "After": [],
+  "Main": [
+   {
+    "args": [],
+    "namespace": {
+     "serviceId": "Test",
+     "moduleName": "Client",
+     "methodName": "nonManifestIsAFailedAttempt"
+    },
+    "title": "loadService against a server answering 200 text/html for every path — a dev server's history fallback while the api half restarts — with {limit: 4}. THE ATTEMPT COUNT IS THE DISCRIMINATING INSTRUMENT AND ELAPSED TIME IS NOT: a refused connection rejects at ECONNREFUSED speed while a 200 costs a round trip per attempt, so wall-clock differs even when the schedule is identical. Measured against the unguarded code every assertion here flips: attempts 1 (the non-manifest RESOLVED, so the retry machinery never ran), rejectionIsArray false, errorName TypeError, and the message is the bare `Cannot read properties of undefined (reading 'forEach')` BUApp reported",
+    "savedEvaluations": [
+     {
+      "namespace": "results.outcome",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "rejected"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.attempts",
+      "expected_type": "number",
+      "validations": [
+       {
+        "name": "numEquals",
+        "value": 4
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.rejectionIsArray",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.errorName",
+      "expected_type": "string",
+      "validations": [
+       {
+        "name": "strEquals",
+        "value": "Error"
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.urlInMessage",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysAnswered",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysNotAServiceManifest",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.saysWhatArrived",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": true
+       }
+      ],
+      "save": true
+     },
+     {
+      "namespace": "results.mentionsForEach",
+      "expected_type": "boolean",
+      "validations": [
+       {
+        "name": "boolEquals",
+        "value": false
+       }
+      ],
+      "save": true
+     }
+    ]
+   }
+  ]
+ }
+]

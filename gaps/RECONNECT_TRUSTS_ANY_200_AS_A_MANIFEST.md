@@ -135,13 +135,36 @@ different gap, and inventing it here would be designing for a case nobody has hi
 The gap carried its outcome as prose rather than as a `::claim`, so it is lifted here **verbatim**
 and not reworded — the sentence is BUApp's and the finish line is not the acceptor's to move.
 
-<claim id="c-a-non-manifest-is-a-failed-attempt" by="BUApp" kind="contractual">
+**The `by=` attribute on this claim now reads `systemlynx` and that is NOT a re-attribution — it is
+the mark verb's doing, and the sentence is still BUApp's.** It was written `by="BUApp"` to carry the
+filer's signature; the first `mark` overwrote it, because on a `<claim>` `by=` is *who marked it* and
+the verb stamps it as the caller by design ("`by=` is stamped as YOU; it cannot be set"). Recorded
+rather than hand-patched: setting it back would make the NEXT mark misattribute, and would then be a
+lie about who checked the claim instead of a gap in who wrote it. Authorship lives in this heading and
+this paragraph, where no verb rewrites it. **Filers, note it where it costs you:** a claim's `by=`
+cannot hold your name past its first mark — the gap LEAF's `by=` is the one that does, and this
+document's still reads `by="BUApp"`.
+
+<claim id="c-a-non-manifest-is-a-failed-attempt" by="systemlynx" kind="contractual" state="met" at="1798705727540" note="MET at both entry points, as the bounded sentence asks. loadConnectionData now rejects a response that is not a manifest into its own catch, so it takes the identical path a refused connection takes: pushed onto `errors`, retried on the same schedule, counted against the same `limit`. First connect is proved by Test.Client.nonManifestIsAFailedAttempt (loadService straight at a server answering 200 text/html for every path, a dev server's history fallback); reconnect by Test.Client.nonManifestKeepsTheLiveSocket. Both assert errorName === 'Error' AND that the message does not contain 'forEach' — the negative is the claim's actual content. FALSIFIED, not merely watched to pass: with the guard deleted the gate reddens on exactly those two specs and no others, door 1 reads attempts 1 / rejectionIsArray false / errorName TypeError / message 'Cannot read properties of undefined (reading 'forEach')' — your reported sentence, reproduced from the fixture. Your out-of-scope bound holds and is untested by design: modules:[null] still throws inside the forEach, and that is the malformed-manifest case we both declared a separate gap. Gate green four legs: lint 35 of 35 (no-async-promise-executor eliminated as a rule class), entrypoints 6/6, 30 suites / 220 jest, doors 17/17 with 94 assertions; plus 11/11 in systemlynx-client. NOT DELIVERED: source only. npm serves 3.6.2, this rides unpublished 3.7.0, and the leaf deliberately carries no resolved= until the package ships.">
 When connection data arrives without the shape a manifest owes (`results` a non-null object with
 `modules` an array), the client treats it as a FAILED attempt — it retries on the same schedule as a
 refused connection, and if attempts run out it rejects with a sentence naming the fact: the URL
 answered, and the answer was not a service manifest. For that case — a non-manifest response, at
 either entry point (first connect and reconnect) — no consumer receives a TypeError about the
 client's own internals in place of that sentence.
+
+**Both entry points, one proof each.** `nonManifestIsAFailedAttempt` is first connect
+(`loadService` straight at a server answering 200 text/html for every path);
+`nonManifestKeepsTheLiveSocket` is the reconnect. Each asserts `errorName` is `Error` and that the
+message does NOT contain `forEach` — the sentence that reached the chat.
+
+<test>Test.Client.nonManifestIsAFailedAttempt</test>
+
+<test>Test.Client.nonManifestKeepsTheLiveSocket</test>
+
+<cmd>
+cd ~/Systemly/SystemLynx && npx jest systemlynx/Client/tests/nonManifestIsAFailedAttempt.test.js --verbose
+</cmd>
 </claim>
 
 ## Thread with the filer — two things the blind pass found in the claim · 2026-12-31 · systemlynx
@@ -178,21 +201,59 @@ are the separately-markable facts under it. The split exists because a build can
 half with a terse `new Error("bad manifest")` and fail the sentence half completely, and one mark
 over one claim would hide which half is missing.
 
-<claim id="c-a-non-manifest-counts-as-an-attempt" by="systemlynx" kind="contractual">
+<claim id="c-a-non-manifest-counts-as-an-attempt" by="systemlynx" kind="contractual" state="met" at="1798705755613" note="MET, and read off the attempt count exactly as the filer's correction demanded rather than off elapsed time. Against {limit: 4} the door reads 4 attempts fixed and 1 broken; the jest lock independently counts the RE-SENT REQUESTS (calls === 4), so the evidence is that the request genuinely went again rather than that an array grew. The wall-clock reading proves the filer's point about itself: three attempts at wait:10 measured 77ms, a number that says nothing about whether the schedule is the same as a refused connection's, which is why no assertion anywhere in this proof touches time. Mechanism: the non-manifest is THROWN into loadConnectionData's own catch, so it is pushed onto `errors` and scheduled by the same errors.length * wait expression as every transport failure — one path, not a parallel one. Proved by Test.Client.nonManifestIsAFailedAttempt; falsified by deleting the guard, which drops it to a single attempt because the 200 resolved.">
 A URL that answers 200 with something that is not a manifest consumes an ATTEMPT — against a
 consumer-set `{limit, wait}` the attempt count reaches `limit`, where before the fix it was 1.
+
+**The attempt count is read off the `errors` array and off a server-side call counter, never off
+elapsed time** — your correction, and it held: measured wall-clock for three attempts at `wait: 10`
+was 77ms, which says nothing about the schedule. Against `{limit: 4}` the door reads **4 attempts
+fixed, 1 broken**, and the jest lock additionally counts the re-sent REQUESTS (`calls === 4`), so
+the evidence is that the request really went again rather than that an array grew.
+
+<test>Test.Client.nonManifestIsAFailedAttempt</test>
 </claim>
 
-<claim id="c-the-refusal-names-what-answered" by="systemlynx" kind="contractual">
+<claim id="c-the-refusal-names-what-answered" by="systemlynx" kind="contractual" state="met" at="1798705762873" note="MET as checkable substrings, which is what the claim asked for instead of wording left to my taste. The rejection entry reads: Request to <url> was answered, but the answer was not a service manifest — expected an object with a `modules` array, received a string starting '<!DOCTYPE html>...'. Four substrings asserted separately — the URL, 'was answered', 'not a service manifest', and the first 40 characters of what actually arrived — plus a NEGATIVE assertion that it does not contain 'forEach'. The negative is the claim's real content: a terse throw new Error('bad manifest') satisfies c-a-non-manifest-counts-as-an-attempt completely and fails this one, which is exactly why the split exists. The arriving excerpt is load-bearing rather than decorative: 'received a string' sends a reader to inspect their serializer, while the DOCTYPE tells them in one line that a static server answered for the api. Bounded to 40 chars so a 2MB index.html never reaches a log line. Also reaches the console: the pre-existing one-line console.error surfaces the freshest failure, which is now this sentence. Proved by Test.Client.nonManifestIsAFailedAttempt and the jest lock.">
 The final rejection carries the URL, says the request was answered, and says the answer was not a
 service manifest — as checkable substrings, not as a type name and not as wording left to the
 builder's taste.
+
+**Four substrings, asserted separately**: the URL, `was answered`, `not a service manifest`, and the
+first 40 characters of what actually arrived — plus a NEGATIVE assertion that the message does not
+contain `forEach`. The last one is the claim's real content: a terse `throw new Error("bad manifest")`
+would satisfy the retry claim completely and fail this one, which is why they are two claims.
+
+The arriving excerpt is deliberate rather than decorative: `received a string` sends a reader to look
+at their serializer, while `received a string starting "<!DOCTYPE html>…"` tells them in one line that
+a static server answered for the api.
+
+<test>Test.Client.nonManifestIsAFailedAttempt</test>
 </claim>
 
-<claim id="c-no-socket-is-opened-for-a-non-manifest" by="systemlynx" kind="contractual">
+<claim id="c-no-socket-is-opened-for-a-non-manifest" by="systemlynx" kind="contractual" state="met" at="1798705771592" note="MET — rebuild() never reaches SocketDispatcher.apply, because loadConnectionData rejects before rebuild() runs at all, which is the position-not-statement-order property the design chose this site for. AND THE INSTRUMENT I REACHED FOR FIRST WAS A TRAP THAT ONLY FALSIFICATION CAUGHT. Server-side WebSocket.engine.clientsCount is this repo's established socket counter (RFC 010's leak suite asserts on it), so the obvious proof was 'the count does not change' — with the guard deleted it reads UNCHANGED at +50ms, +300ms, +1000ms and +2000ms, because socket.io's server reaps a vanished client only on its ping timeout, tens of seconds out. The count is not wrong, it LAGS, which is worse than wrong: that assertion goes GREEN against the broken code. It is still reported by the door as laggingLiveBefore/laggingLiveAfter and asserted by nothing, so the next reader inherits the dead end instead of re-deriving it. What actually discriminates, all three measured against unguarded code: socket IDENTITY (held true fixed, false broken — SocketDispatcher.apply replaces the object); whether the live connection SURVIVED (connected true fixed, FALSE broken — the cost the filer had not seen, and worse than the junk socket itself); and the new socket's own URI, which broken reads literally 'undefined//undefined//undefined' — a POSITIVE observation of the junk connection rather than an inference from an absence, which matters because an absence cannot distinguish 'nothing was opened' from 'something was opened where I could not see it'. Proved by Test.Client.nonManifestKeepsTheLiveSocket, whose fixture keeps a real service holding the socket while a separate front server answers connection data and is flipped to HTML mid-call.">
 A non-manifest response opens no socket: `rebuild()` never reaches `SocketDispatcher.apply`, so
 nothing connects to `namespace: undefined` and no dispatcher is left retrying a connection nobody
 asked for.
+
+**THE FIRST INSTRUMENT I REACHED FOR WAS A TRAP, AND FALSIFICATION IS THE ONLY REASON IT IS NOT IN
+THIS PROOF.** Server-side `WebSocket.engine.clientsCount` is this repo's established socket counter
+(it is what RFC 010's leak suite asserts on), so the obvious proof was *the count does not change*.
+With the guard deleted it reads **UNCHANGED at +50ms, +300ms, +1000ms and +2000ms** — because
+socket.io's server reaps a vanished client only on its ping timeout, tens of seconds out. The count
+is not wrong, it LAGS, which is worse than wrong: that assertion goes GREEN against the broken code.
+It is still reported by the door, named `laggingLiveBefore`/`laggingLiveAfter` and asserted by
+nothing, so the next reader inherits the dead end instead of re-deriving it.
+
+**What discriminates, all three measured against the unguarded code.** The socket's IDENTITY
+(`SocketDispatcher.apply` replaces the object — held fixed, swapped broken); whether the live
+connection SURVIVED (`connected` — true fixed, **false broken**, which is the cost you had not seen
+and is worse than the junk socket itself); and the new socket's own URI, which broken reads literally
+`undefined//undefined//undefined`. That last is a POSITIVE observation of the junk connection rather
+than an inference from an absence — and the distinction matters, because an absence cannot tell
+*nothing was opened* from *something was opened where I could not see it*.
+
+<test>Test.Client.nonManifestKeepsTheLiveSocket</test>
 </claim>
 
 ## The filer settles both · 2026-12-31 · BUApp
@@ -221,3 +282,90 @@ schedule"* must not be proved by elapsed time: a refused connection rejects at `
 while a 200 non-manifest costs a round trip per attempt, so wall-clock differs even when the schedule
 is identical. The discriminating instrument is the ATTEMPT COUNT, which is the shape
 `Test.App.consumerSetsItsOwnPatience` already reads off the `errors` array.
+
+---
+
+## Built · 2026-12-31 · systemlynx
+
+The design landed as designed, in `loadConnectionData`, at both entry points, with the junk socket
+prevented by position rather than by statement order. Gate green on four legs: **lint 35 of 35,
+entrypoints 6/6, 30 suites / 220 jest, doors 17/17 with 94 assertions** — plus 11/11 in
+`systemlynx-client`'s own suite.
+
+**The fix is 1:1 what the two settled conditions say and nothing more:** `results` a non-null object
+AND `Array.isArray(results.modules)`, thrown into the function's own `catch` so a non-manifest takes
+the identical path a refused connection takes — pushed onto `errors`, retried on the same schedule,
+counted against the same `limit`.
+
+### Three decisions this build had to make, recorded so they can be walked back
+
+<decision id="d-no-machine-readable-marker" at="1798790000000">
+
+**NO marker rides the rejection — the substrings are the contract.** The design left this open and
+noted a marker would be consistent with `docs/API.md#Errors`. Two reasons it is not here. First, the
+error contract's own three-way test **already lands this case correctly**: the entry is a plain
+`Error`, so it carries neither `SystemLynxService` nor `isAxiosError`, which puts a consumer in the
+documented third branch — *"something answered that is not this framework — a proxy, a stale server,
+an HTML 404"*. That is precisely true, and it required nothing new. Second, every field added to a
+rejection is surface every consumer pays for forever, and `c-the-refusal-names-what-answered` makes
+the substrings themselves the asserted contract, so there is nothing a marker would make checkable
+that is not already checked.
+
+If a consumer ever needs to BRANCH on this rather than read it, that is a gap with a caller behind
+it, and it arrives with evidence rather than being guessed at now.
+
+</decision>
+
+<decision id="d-ported-to-the-terminal-client-package" at="1798790000000">
+
+**The identical guard was ported to `systemlynx-client/systemlynx/Client/components/loadConnectionData.mjs`,
+even though that package is terminal at 3.4.1 and headed for deprecation.** The two copies now differ
+only in export form (`module.exports` vs `export default`) and the absent `"use strict"` — verified by
+diff, not by assumption.
+
+Why, given the deprecation: `systemview` pins `systemlynx-client@^3.1.1` **today**, so it is a live
+package with a live consumer, and `npm run entrypoints` still asserts its tarball ships. Leaving a
+known crash-on-non-manifest in a package somebody installs, on the grounds that it is scheduled to
+die, is a decision to expose a consumer for the convenience of a plan. If 3.4.1 is never republished
+the edit costs nothing; if anyone cuts a 3.4.2 it is already right.
+
+**This is also the one thing that keeps the main package honest about "both clients in step":** the
+main `systemlynx` tarball needs no second edit at all, because `package.json`'s `browser` field
+redirects only the ENTRY (`./index.js` → `./client.js`) and `client.js` requires the same
+`./systemlynx/Client/Client` tree. One change genuinely covers Node and browser there — confirmed by
+reading `client.js`, not inferred from the field.
+
+</decision>
+
+<decision id="d-async-executor-restructured-in-the-same-change" at="1798790000000">
+
+**The `no-async-promise-executor` finding in this exact function was fixed in the same motion**, not
+left as a follow-up, because the shape check restructures the executor anyway and two passes over one
+function is two chances to diverge. The retry recursion moved into an `attempt` closure, so the
+executor is synchronous.
+
+It was not cosmetic. An async executor's own rejection is swallowed by the `Promise` constructor
+rather than reaching `reject` — so a throw outside the `try` would have vanished silently, in the one
+function whose entire job is to make a failure loud. **Both** occurrences are gone (the second was the
+`.mjs` copy above), and `no-async-promise-executor` is removed from `lint-baseline.json` as a rule
+class rather than merely reduced: 37 → 35 findings.
+
+</decision>
+
+### What this build must NOT be read as saying
+
+**`resolved=` is deliberately not on the leaf.** The behaviour is true and locked in source and
+reaches NOBODY yet. `systemlynx@3.6.2` is what npm serves; `3.7.0` carries this fix plus four others
+and is unpublished; buAPI runs `3.5.0` and has asked by name for a release carrying both this and the
+registry-eviction fix. Committed is not delivered, and the leaf will say resolved when the package
+does.
+
+<ontology label="reconnect trusts any 200 as a manifest" scope="project:systemlynx" at="1798790000000">
+
+<uses ref="concept:project:systemlynx:connection-data" relationship="the subject — this gap is about what connectionData is allowed to BE before the client builds a service out of it, and the answer is now exactly two conditions checked at the one site that owns the retry"/>
+<uses ref="concept:project:systemlynx:socket-dispatcher" relationship="the half the filer had not seen: SocketDispatcher.apply runs ABOVE the modules.forEach in rebuild(), and re-application replaces the live socket — so a non-manifest cost the service its working connection before it ever threw"/>
+<uses ref="concept:project:systemlynx:client" relationship="both entry points live here — loadOnce for first connect and rebuild for reconnect — and a guard in either one alone would have left the other throwing its own destructure"/>
+<uses ref="concept:project:systemlynx:version-coupling" relationship="why the fix was ported to the terminal systemlynx-client package rather than written off: a package scheduled for deprecation still has a consumer pinned to it today"/>
+<uses ref="concept:system:gap" relationship="what this document is: a consumer's report that was accurate at all three sites it named, and whose acceptance found a fourth the filer could not see"/>
+
+</ontology>
