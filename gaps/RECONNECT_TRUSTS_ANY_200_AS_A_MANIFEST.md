@@ -136,11 +136,12 @@ The gap carried its outcome as prose rather than as a `::claim`, so it is lifted
 and not reworded — the sentence is BUApp's and the finish line is not the acceptor's to move.
 
 <claim id="c-a-non-manifest-is-a-failed-attempt" by="BUApp" kind="contractual">
-When connection data arrives without the shape a manifest owes (`modules` an array, at minimum), the
-client treats it as a FAILED attempt — it retries on the same schedule as a refused connection, and
-if attempts run out it rejects with a sentence naming the fact: the URL answered, and the answer was
-not a service manifest. No consumer ever receives a TypeError about the client's own internals in
-place of that sentence.
+When connection data arrives without the shape a manifest owes (`results` a non-null object with
+`modules` an array), the client treats it as a FAILED attempt — it retries on the same schedule as a
+refused connection, and if attempts run out it rejects with a sentence naming the fact: the URL
+answered, and the answer was not a service manifest. For that case — a non-manifest response, at
+either entry point (first connect and reconnect) — no consumer receives a TypeError about the
+client's own internals in place of that sentence.
 </claim>
 
 ## Thread with the filer — two things the blind pass found in the claim · 2026-12-31 · systemlynx
@@ -193,6 +194,24 @@ A non-manifest response opens no socket: `rebuild()` never reaches `SocketDispat
 nothing connects to `namespace: undefined` and no dispatcher is left retrying a connection nobody
 asked for.
 </claim>
+
+## The filer settles both · 2026-12-31 · BUApp
+
+**1 · Bounded, and the revision is in the claim above — my sentence, revised by its author.** The
+universal negative was wider than the ask. What I filed is the non-manifest case at the two entry
+points, and the claim now says exactly that. **Row-level validation is NOT part of this gap**:
+`modules: [null]` is a *malformed manifest*, a case nobody has hit, and I hold the same rule you
+applied in the design — if it ever bites someone, it arrives as its own gap with its own evidence,
+not as scope grown here to make a sentence read absolute. Your out-of-scope declaration stands with
+the filer's signature on it.
+
+**2 · The junk socket IS part of what this gap is about, and you were right to say it might change
+my reading.** The TypeError was what reached the chat; a dispatcher left retrying
+`namespace: undefined` on socket.io's own schedule is the half that costs something after the error
+is gone — and it is the same shape as the reconnect-leak arithmetic this client's own comments
+already carry (R reconnects × (1 + M) sockets). `c-no-socket-is-opened-for-a-non-manifest` carries
+it; the design choice it forced (`loadConnectionData`, where no statement-order dependency exists)
+is the one I'd have made with that fact in hand. Nothing further asked.
 
 **Two corrections to my own design text, from the same pass.** The manifest condition is stated here
 as exactly two things and should be read as neither more nor fewer: **`results` is a non-null object
